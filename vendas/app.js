@@ -825,6 +825,7 @@ function telaEditor(){
   var html = '<div class="row"><a class="btn sm" href="#pedidos">← Pedidos</a><div class="grow"></div>' +
       (p.origem === 'express' ? '<span class="badge b-express">Pedido Express</span>' : '<span class="badge">Lançado no app</span>') + '</div>' +
     '<div class="row" style="margin-top:12px;align-items:center"><h1 class="grow" style="margin:0">' + (ED.novo ? 'Novo pedido' : 'Pedido ' + esc(p.numero)) + '</h1>' +
+      (ED.novo ? '' : '<button type="button" class="btn sm dup-ped" id="eDup" title="Criar outro pedido igual a este">⧉ Duplicar pedido</button>') +
       (logoRep(p.grupo) ? '<img class="ped-logo" src="' + esc(logoRep(p.grupo).url) + '" alt="' + esc(g ? g.nome : '') + '">' : '') + '</div><div style="height:10px"></div>' +
     '<div class="muted" style="margin-top:-8px;margin-bottom:10px">' + esc(g ? g.nome : p.grupo) + ' · ' + esc(politicaNome(p.grupo, p.politica)) + ' · ' + esc(CFG.vendedores[p.vendedor_codigo] || p.vendedor_codigo) +
       (p.criado_em ? ' · ' + dataBR(p.criado_em) : '') + '</div>' +
@@ -878,6 +879,31 @@ function telaEditor(){
   var bh = document.getElementById('eHist'); if (bh) bh.onclick = verHistorico;
   ligarItens(itTrav);
   var bEd = document.getElementById('eEdIt'); if (bEd) bEd.onclick = function(){ ED.editItens = !ED.editItens; telaEditor(); };
+  var bDup = document.getElementById('eDup'); if (bDup) bDup.onclick = confirmarDuplicar;
+}
+/* Duplicar pedido: cria outro pedido igual (mesmo cliente, representada, política, itens, preços, prazo e obs.), com número novo e status Em Aprovação */
+function confirmarDuplicar(){
+  var p = ED.p, c = p.cliente || {};
+  var m = modal('Duplicar pedido',
+    '<p style="margin-top:0">Criar um novo pedido igual ao pedido <b>' + esc(p.numero) + '</b>?</p>' +
+    '<div class="kv"><span>Cliente</span><span>' + esc(c.name || '—') + '</span><span>Representada</span><span>' + esc(p.marca || '') + '</span><span>Itens</span><span>' + p.itens.length + '</span><span>Total</span><span>' + fmt(totalItens(p.itens)) + '</span></div>' +
+    '<p class="muted" style="font-size:13px">O novo pedido recebe outro número e entra com o status Em Aprovação. O pedido atual não é alterado.' + (ED.sujo ? ' <b>Atenção:</b> a cópia leva também as alterações deste pedido que ainda não foram salvas.' : '') + '</p>' +
+    '<div class="row" style="gap:8px;margin-top:12px"><button class="btn grow" data-nao>Cancelar</button><button class="btn grow pri" data-sim>Sim, duplicar pedido</button></div>');
+  m.body.querySelector('[data-nao]').onclick = function(){ m.ov.querySelector('[data-x]').click(); };
+  m.body.querySelector('[data-sim]').onclick = function(){ m.ov.querySelector('[data-x]').click(); duplicarPedido(); };
+}
+function duplicarPedido(){
+  var orig = ED.p, d = new Date();
+  var n = JSON.parse(JSON.stringify(orig));
+  ['criado_em','atualizado_em','link','original','email_status','enviado_em'].forEach(function(k){ delete n[k]; });
+  n.id = uuid();
+  n.numero = 'CV-' + String(d.getFullYear()).slice(2) + p2(d.getMonth()+1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + Math.floor(Math.random()*90+10);
+  n.origem = 'app'; n.original = null; n.link = null; n.status = 'espelho_enviado';
+  ED = { novo: true, sujo: true, p: n };
+  salvarPedido();
+  if (ED && ED.novo && ED.p === n){ telaEditor(); window.scrollTo(0,0); toast('Cópia criada, mas não foi salva: confira o aviso e toque em Salvar pedido.', 6000); return; }
+  setTimeout(function(){ toast('Pedido duplicado: novo pedido ' + n.numero + ' criado (cópia do ' + orig.numero + ').', 5000); }, 700);
+  window.scrollTo(0,0);
 }
 function linhaItem(p, it, i, travado){
   if (it.taxa) return '<div class="it it-taxa" data-i="' + i + '"><div class="tx-ic">🚚</div><div><div class="cod">' + esc(it.cod) + '</div><div class="ds">' + esc(it.desc) + '</div>' +
