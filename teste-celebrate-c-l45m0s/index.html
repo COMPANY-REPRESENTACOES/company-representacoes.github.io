@@ -2181,14 +2181,12 @@
 
     newPage();
     // cabeçalho
-    rect(0, 0, PW, 76, ACC);
+    rect(0, 0, PW, 64, ACC);
     text('PEDIDO EXPRESS COMPANY ( CELEBRATE )', M, 30, 16, true, [1,1,1]);
     text('Dylan Celebrate 2026 · Tabela Novembro/2026', M, 47, 9, false, [0.88,0.92,1]);
     text(dateStr, PW - M, 30, 10, true, [1,1,1], 'right');
     text('Pedido Nº ' + orderNo, PW - M, 47, 9, true, [1,1,1], 'right');
-    var pzTop = pxTerm();
-    text('PRAZO: ' + (pzTop || 'A definir pelo representante'), PW - M, 66, 10, true, [1,1,1], 'right');
-    y = 98;
+    y = 86;
 
     function infoRow(label, val){
       if (!val) return;

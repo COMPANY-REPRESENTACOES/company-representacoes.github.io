@@ -1894,9 +1894,7 @@
     doc.text(M, y + 14, 'BAP Energy · Tabela novembro/2026 · Pilhas, baterias e carregadores', { size: 8.5, color: MUTED });
     doc.text(W - M, y - 2, 'Nº ' + orderNo, { size: 11, bold: true, align: 'right' });
     doc.text(W - M, y + 12, 'Emitido em ' + dateStr, { size: 8.5, color: MUTED, align: 'right' });
-    var pzTop = (o.prazo ? o.prazo + ' dias' : '');
-    doc.text(W - M, y + 27, 'PRAZO: ' + (pzTop || 'A definir pelo representante'), { size: 10, bold: true, color: pzTop ? RED : MUTED, align: 'right' });
-    y += 36;
+    y += 24;
     doc.rect(M, y, CW, 2, RED);
     y += 12;
 
@@ -2015,7 +2013,7 @@
     doc.text(W - M - tw + 10, y + 58, 'TOTAL DO PEDIDO', { size: 9, bold: true });
     doc.text(W - M - 10, y + 58, fmt(o.total), { size: 14, bold: true, color: RED, align: 'right' });
     doc.text(M, y + 14, 'Preços conforme tabela BAP Energy novembro/2026 e promoção vigente', { size: 8, color: MUTED });
-    doc.text(M, y + 26, 'Prazos especiais até 30/11/2026', { size: 8, bold: true, color: RED });
+    doc.text(M, y + 26, 'Prazo: ' + (o.prazo || '—') + ' dias · Prazos especiais até 30/11/2026', { size: 8, bold: true, color: RED });
     y += 82;
 
     if (obsLines.length){

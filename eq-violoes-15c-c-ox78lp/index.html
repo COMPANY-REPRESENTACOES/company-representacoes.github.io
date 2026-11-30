@@ -1921,9 +1921,7 @@
     doc.text(M, y + 14, 'Catálogo Waldman Violões · Estoque 24/11/26 · Preços com IPI', { size: 8.5, color: MUTED });
     doc.text(W - M, y - 2, 'Nº ' + orderNo, { size: 11, bold: true, align: 'right' });
     doc.text(W - M, y + 12, 'Emitido em ' + dateStr, { size: 8.5, color: MUTED, align: 'right' });
-    var pzTop = pxTerm();
-    doc.text(W - M, y + 27, 'PRAZO: ' + (pzTop || 'A definir pelo representante'), { size: 10, bold: true, color: pzTop ? RED : MUTED, align: 'right' });
-    y += 36;
+    y += 24;
     doc.rect(M, y, CW, 2, RED);
     y += 12;
 
