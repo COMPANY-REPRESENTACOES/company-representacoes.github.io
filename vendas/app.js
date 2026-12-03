@@ -1152,7 +1152,7 @@ function telaNovo(arg){
       (c.status === 'inativo' ? ' <span class="badge st-cancelado">inativo</span>' : '') +
       (c.fantasia ? '<div style="font-size:13px">' + esc(c.fantasia) + '</div>' : '') +
       '<div class="muted" style="font-size:13px">' + esc([fmtDoc(c.doc), [c.cidade, c.uf].filter(Boolean).join('/'), c.telefone].filter(Boolean).join(' · ')) + '</div>' +
-      (c.transportadora ? '<div class="muted" style="font-size:13px">Transportadora: ' + esc(c.transportadora) + '</div>' : '') +
+      (function(){ var u = ultimaTransp({ doc: c.doc, name: c.nome }); return u ? '<div class="muted" style="font-size:13px">🚚 Última transportadora usada: <b>' + esc(u.nome) + '</b> (' + dataCurta(u.data) + ' · ' + esc(u.numero) + ')</div>' : c.transportadora ? '<div class="muted" style="font-size:13px">Transportadora: ' + esc(c.transportadora) + '</div>' : ''; })() +
       '<div class="muted" style="font-size:12.5px">' + (cp.n ? 'Última compra ' + dataCurta(cp.ult) + ' · ' + cp.n + ' pedido(s)' : 'Ainda sem pedidos no programa') + '</div></div>' +
       '<button type="button" class="btn sm" id="nCliX">Trocar</button></div>' +
       (c.status === 'inativo' ? '<div class="note bad" style="margin:8px 0 0">Cliente marcado como INATIVO no cadastro.</div>' : '') +
@@ -1178,7 +1178,7 @@ function telaNovo(arg){
     ED = { novo: true, sujo: true, p: {
       id: uuid(), numero: 'CV-' + String(d.getFullYear()).slice(2) + p2(d.getMonth()+1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + Math.floor(Math.random()*90+10),
       origem: 'app', grupo: gsel, marca: g.nome, politica: g.politicas.find(function(x){ return x.id === pid; }).nome, vendedor_codigo: vsel,
-      cliente: c ? clienteDoCadastro(c) : { name: nome },
+      cliente: c ? clienteDoCadastro(c) : (function(){ var u = ultimaTransp({ name: nome }); return { name: nome, carrier: u ? u.nome : '' }; })(),
       itens: [], total: 0, prazo: '', obs: '', status: 'espelho_enviado', original: null
     } };
     S.pedidos[ED.p.id] = undefined; delete S.pedidos[ED.p.id];
@@ -1543,7 +1543,14 @@ function abrirBuscaClienteModal(titulo, onPick){
   ligarBuscaCliente(inp, { fixo: true, onPick: function(c){ m.ov.remove(); document.body.style.overflow = ''; onPick(c); }, max: 40 });
   setTimeout(function(){ inp.focus(); }, 60);
 }
-function clienteDoCadastro(c){ return { name: c.nome, doc: c.doc || '', phone: c.telefone || '', city: c.cidade ? c.cidade + (c.uf ? '/' + c.uf : '') : '', carrier: c.transportadora || '' }; }
+/* última transportadora usada pelo cliente (pedido mais recente não cancelado, de qualquer representada) */
+function ultimaTransp(cli, excetoId){ var k = chaveCli(cli), r = null; if (!k) return null;
+  listaPedidos().forEach(function(o){ var t = o.cliente && String(o.cliente.carrier || '').trim();
+    if (!t || o.id === excetoId || o.status === 'cancelado' || chaveCli(o.cliente) !== k) return;
+    if (!r || String(o.criado_em || '') > r.data) r = { nome: t, data: String(o.criado_em || ''), numero: o.numero }; });
+  return r; }
+function clienteDoCadastro(c){ var r = { name: c.nome, doc: c.doc || '', phone: c.telefone || '', city: c.cidade ? c.cidade + (c.uf ? '/' + c.uf : '') : '', carrier: c.transportadora || '' };
+  var u = ultimaTransp(r); if (u) r.carrier = u.nome; return r; }
 function telaCliente(arg){
   var novo = !arg || arg === 'novo';
   var orig = novo ? null : S.clientes.find(function(x){ return x.id === arg; });
