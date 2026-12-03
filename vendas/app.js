@@ -817,9 +817,30 @@ function abrirPedido(id){
   if (!ED || ED.p.id !== id) ED = { p: JSON.parse(JSON.stringify(p)), novo: false, sujo: false };
   telaEditor();
 }
+/* última compra de cada produto pelo cliente do pedido (mesma representada; ignora cancelados e o próprio pedido) */
+function chaveCli(c){ c = c || {}; var d = soNum(c.doc); return d ? d : (c.name ? 'n:' + semAcento(c.name).trim() : ''); }
+function ultimasCompras(p){
+  var k = chaveCli(p.cliente), m = {}; if (!k) return m;
+  listaPedidos().forEach(function(o){
+    if (o.id === p.id || o.status === 'cancelado' || o.grupo !== p.grupo || chaveCli(o.cliente) !== k) return;
+    var dt = String(o.criado_em || '');
+    (o.itens || []).forEach(function(it){ if (it.taxa || !it.cod) return; var a = m[it.cod];
+      if (!a || dt > a.data) m[it.cod] = { unit: r2(it.unit), qty: it.qty, label: it.label || '', data: dt, numero: o.numero, id: o.id, status: o.status }; });
+  });
+  return m;
+}
+function ultCompraHtml(u, atual){
+  if (!u) return '';
+  var dif = atual != null ? r2(atual - u.unit) : 0, cmp = '';
+  if (atual != null && Math.abs(dif) >= 0.01) cmp = ' <span class="ult-d ' + (dif > 0 ? 'up' : 'dn') + '">' + (dif > 0 ? '▲ hoje ' + fmt(dif) + ' mais caro' : '▼ hoje ' + fmt(-dif) + ' mais barato') + '</span>';
+  else if (atual != null) cmp = ' <span class="ult-d">= mesmo preço de hoje</span>';
+  return '<div class="ult-c" title="Última vez que este cliente comprou este produto">🕘 Último preço pago: <b>' + fmt(u.unit) + '</b>' + (u.label ? ' (' + esc(u.label) + ')' : '') +
+    ' · ' + u.qty + ' un. · ' + dataCurta(u.data) + ' · Pedido <b>' + esc(u.numero) + '</b>' + (u.status === 'espelho_enviado' ? ' <span class="muted">(em aprovação)</span>' : '') + cmp + '</div>';
+}
 function totalItens(itens){ return r2(itens.reduce(function(s,i){ return s + r2(i.qty*i.unit); }, 0)); }
 function telaEditor(){
   var p = ED.p, c = p.cliente || {}, g = grupo(p.grupo), orig = p.original;
+  ED.ult = ultimasCompras(p);
   var travado = p.status === 'faturado' || p.status === 'cancelado';
   var itTrav = travado || (!ED.novo && !ED.editItens);
   var html = '<div class="row"><a class="btn sm" href="#pedidos">← Pedidos</a><div class="grow"></div>' +
@@ -919,6 +940,7 @@ function linhaItem(p, it, i, travado){
       '<input class="price-in' + (mudouP ? ' changed' : '') + '" data-u inputmode="decimal" value="' + String(r2(it.unit).toFixed(2)).replace('.', ',') + '" title="Preço unitário">') +
       '<span class="lt">' + fmt(r2(it.qty * it.unit)) + '</span>' + (travado ? '' : '<button class="rm" data-rm title="Remover">✕</button>') + '</div>' +
     (function(){ var pi = precoInfo(p, it); return pi.tab ? '<div class="muted" style="font-size:12px;margin-top:4px">Tabela ' + fmt(pi.tab) + ' · desconto ' + esc(pi.desc) + ' · final ' + fmt(it.unit) + '</div>' : ''; })() +
+    ultCompraHtml(ED.ult && ED.ult[it.cod], r2(it.unit)) +
     (mudouP || mudouQ ? '<div class="muted" style="font-size:12px;margin-top:4px">Cliente pediu: ' + orig.qty + ' × ' + fmt(orig.unit) + '</div>' : '') +
     '</div></div>';
 }
@@ -1007,6 +1029,7 @@ function abrirCatalogo(){
   var p = ED.p, g = grupo(p.grupo), pid = politicaId(p.grupo, p.politica);
   if (!g){ toast('Catálogo deste grupo não está no aparelho.'); return; }
   var st = { marca: g.marcas[0].id, cat: '', sub: '', q: '', so: false };
+  var ULT = ultimasCompras(p), nUlt = Object.keys(ULT).length;
   function mainCat(i){ return String(i.cat || 'Outros').split(' · ')[0]; }
   function subCat(i){ var p = String(i.cat || '').split(' · '); return p.length > 1 ? p.slice(1).join(' · ') : ''; }
   var m = modal('Adicionar produto · ' + g.nome, ''); m.ov.classList.add('catov');
@@ -1024,9 +1047,9 @@ function abrirCatalogo(){
     var it = x.i, pr = it.p[pid], av = it.av[pid];
     var opts = optsDe(x);
     return '<div class="cat-it' + (av ? '' : ' unav') + '"><img src="' + esc(it.img || 'company.png') + '" loading="lazy" alt="" onerror="this.src=\'company.png\'"><div>' +
-      '<div><b>' + esc(it.cod) + '</b>' + (it.tag ? '<span class="tag">' + esc(it.tag) + '</span>' : '') + (av ? '' : '<span class="tag ind">INDISPONÍVEL</span>') + (q ? ' <span class="muted" style="font-size:12px">· ' + esc(x.m.nome) + '</span>' : '') + '</div>' +
+      '<div><b>' + esc(it.cod) + '</b>' + (ULT[it.cod] ? '<span class="tag tag-ja">JÁ COMPROU</span>' : '') + (it.tag ? '<span class="tag">' + esc(it.tag) + '</span>' : '') + (av ? '' : '<span class="tag ind">INDISPONÍVEL</span>') + (q ? ' <span class="muted" style="font-size:12px">· ' + esc(x.m.nome) + '</span>' : '') + '</div>' +
       '<div class="muted" style="font-size:13px">' + esc(it.desc) + '</div>' +
-      '<div class="pr pr-val">' + precoComTabela(g.id, pid, it) + '</div>' + promoDica(g, it) +
+      '<div class="pr pr-val">' + precoComTabela(g.id, pid, it) + '</div>' + promoDica(g, it) + ultCompraHtml(ULT[it.cod], pr != null ? r2(pr) : null) +
       '<div class="opts" data-k="' + esc(it.k) + '" data-om="' + x.m.id + '">' + opts + '</div></div></div>';
   }
   function desenha(){
@@ -1036,6 +1059,7 @@ function abrirCatalogo(){
     var pool = q ? g.marcas.reduce(function(a, mm){ return a.concat(mm.itens.map(function(i){ return { i: i, m: mm }; })); }, []) : mar.itens.map(function(i){ return { i: i, m: mar }; });
     var itens = pool.filter(function(x){
       if (st.so && !x.i.av[pid]) return false;
+      if (st.ja && !ULT[x.i.cod]) return false;
       if (!q && isTag && x.i.tag !== tagSel) return false;
       if (!q && st.cat && !isTag && mainCat(x.i) !== st.cat) return false;
       if (!q && st.sub && subCat(x.i) !== st.sub) return false;
@@ -1051,6 +1075,7 @@ function abrirCatalogo(){
         tags.map(function(t){ var v = '#tag:' + t.nome; return '<option value="' + esc(v) + '"' + (st.cat === v ? ' selected' : '') + '>★ ' + esc(t.nome) + ' (' + t.n + ')</option>'; }).join('') +
         cats.map(function(c){ return '<option value="' + esc(c.nome) + '"' + (st.cat === c.nome ? ' selected' : '') + '>' + esc(c.nome) + ' (' + c.n + ')</option>'; }).join('') + '</select>' +
         (subs.length > 1 ? '<select class="in" id="cS" title="Subcategoria"><option value="">Subcategoria: todas</option>' + subs.map(function(c){ return '<option value="' + esc(c.nome) + '"' + (st.sub === c.nome ? ' selected' : '') + '>' + esc(c.nome) + ' (' + c.n + ')</option>'; }).join('') + '</select>' : '')) +
+      (nUlt ? '<button class="chip so" data-ja aria-pressed="' + !!st.ja + '" title="Só produtos que este cliente já comprou"><span class="lg">Já comprou (' + nUlt + ')</span><span class="sh">Já comprou</span></button>' : '') +
       '<button class="chip so" data-so aria-pressed="' + st.so + '" title="Só disponíveis"><span class="lg">Só disponíveis</span><span class="sh">Disp.</span></button><div class="cat-res" id="cRes">' + resumoCat() + '</div></div>' +
       '<div class="muted cat-info">' + esc(q ? 'Resultado da busca em todas as linhas' : (mar.sub || '')) + ' · preços da política ' + esc(politicaNome(p.grupo, pid)) + '</div></div>' +
       '<div class="cat-list">' + lista + '</div>' + (itens.length ? '' : '<div class="empty">Nada encontrado.</div>') +
@@ -1062,6 +1087,7 @@ function abrirCatalogo(){
     var cq = m.body.querySelector('#cQ');
     cq.oninput = function(){ st.q = this.value; var pos = this.selectionStart; desenha(); var e = m.body.querySelector('#cQ'); e.focus(); e.setSelectionRange(pos,pos); };
     m.body.querySelector('[data-so]').onclick = function(){ st.so = !st.so; desenha(); };
+    var bj = m.body.querySelector('[data-ja]'); if (bj) bj.onclick = function(){ st.ja = !st.ja; desenha(); m.body.scrollTop = 0; };
     liga(m.body);
   }
   function liga(raiz){
