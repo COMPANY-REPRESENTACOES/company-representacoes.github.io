@@ -387,6 +387,7 @@ function venceL6(c){
   var h = hojeISO();
   (c.grupos || []).forEach(function(g){ (g.marcas || []).forEach(function(m){ (m.itens || []).forEach(function(it){
     if (it.pate && h > it.pate){ if (it.p0) it.p = it.p0; delete it.pate; }
+    if (it.tate && h > it.tate){ if (it.p0) it.p = it.p0; delete it.tiers; delete it.tate; if (it.tag === 'Oferta') delete it.tag; }
     if (it.l6 && it.l6.ate && h > it.l6.ate){ delete it.l6; if (it.tag === 'Promoção') delete it.tag; }
   }); }); });
   return c;
@@ -1136,9 +1137,9 @@ function abrirCatalogo(){
       if (b.dataset.cor) label = 'Cor: ' + b.dataset.cor;
       if (b.dataset.lb != null) label = b.dataset.lb;
       var ix = ED.p.itens.findIndex(function(x){ return x.cod === it.cod && (x.label||'') === label; }), ex = ED.p.itens[ix];
-      var tMax = b.dataset.t != null && /^apenas\s+\d+/i.test(label) ? qty : 0;
+      var tObj = b.dataset.t != null ? it.tiers[pid][+b.dataset.t] : null, tMax = tObj && tObj.max ? tObj.max : 0;
       if (!b.dataset.dec && ex && tMax && ex.qty + qty > tMax){
-        var tsAll = it.tiers[pid] || [], t12 = tsAll.find(function(x){ return !/^apenas/i.test(x.label) && x.step > tMax; });
+        var t12 = null; (it.tiers[pid] || []).forEach(function(x){ if (x.step > tMax && (!t12 || x.step < t12.step)) t12 = x; });
         if (t12){ toast(label + ': limite de ' + tMax + ' peças. Para mais, use "' + t12.label + '" (' + fmt(t12.unit) + ').', 4500); }
         else toast(label + ': limite de ' + tMax + ' peças.', 3500);
         return;
