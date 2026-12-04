@@ -1136,6 +1136,13 @@ function abrirCatalogo(){
       if (b.dataset.cor) label = 'Cor: ' + b.dataset.cor;
       if (b.dataset.lb != null) label = b.dataset.lb;
       var ix = ED.p.itens.findIndex(function(x){ return x.cod === it.cod && (x.label||'') === label; }), ex = ED.p.itens[ix];
+      var tMax = b.dataset.t != null && /^apenas\s+\d+/i.test(label) ? qty : 0;
+      if (!b.dataset.dec && ex && tMax && ex.qty + qty > tMax){
+        var tsAll = it.tiers[pid] || [], t12 = tsAll.find(function(x){ return !/^apenas/i.test(x.label) && x.step > tMax; });
+        if (t12){ toast(label + ': limite de ' + tMax + ' peças. Para mais, use "' + t12.label + '" (' + fmt(t12.unit) + ').', 4500); }
+        else toast(label + ': limite de ' + tMax + ' peças.', 3500);
+        return;
+      }
       if (b.dataset.dec){ if (!ex) return; ex.qty -= qty; if (ex.qty <= 0) ED.p.itens.splice(ix, 1); }
       else if (ex) ex.qty += qty;
       else { ED.p.itens.push({ cod: it.cod, desc: it.desc, qty: qty, unit: r2(unit), label: label, marca: mm.nome }); aplicarAvista(ED.p); }
