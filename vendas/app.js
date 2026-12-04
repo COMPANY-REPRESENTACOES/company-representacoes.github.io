@@ -146,7 +146,7 @@ function promoDica(g, c){
   else if (c.pg) t = c.pg.nome + ': ' + fmt(c.pg.u) + ' a partir de ' + c.pg.m + ' pç (' + c.pg.g + ', pode combinar)';
   else if (c.bf && g.cestas && g.cestas[c.bf]){ var cs = g.cestas[c.bf]; t = 'Black Friday ' + cs.label + ': ' + cs.tiers.map(function(x){ return (x[0] <= 1 ? 'qualquer qtd' : x[0] + '+ pç') + ' −' + x[1] + '%'; }).join(' · ') + (cs.kit ? ' · kit 1 de cada −30%' : '') + (cs.note ? ' · ' + cs.note : ''); }
   else if (c.showroom) t = 'Renove Seu Showroom · somente lojas físicas · limitado a ' + (c.max || 1) + ' kit';
-  else if (c.l6) t = 'Promoção Celebrate 12% + 10% + 20% · Compre 5 leve 6 (1 bonificada a cada 5 do modelo) · até ' + c.l6.ate.split('-').reverse().join('/');
+  else if (c.l6) t = (c.l6.promo || 'Promoção') + ' · ' + (c.l6.nome || 'Compre 5 leve 6') + ' (1 bonificada a cada ' + (c.l6.m || 5) + ' do modelo) · até ' + c.l6.ate.split('-').reverse().join('/');
   return t ? '<div style="font-size:12px;font-weight:700;color:#b42318;margin-top:2px">' + esc(t) + '</div>' : '';
 }
 function isBonif(it){ return !!(it && (it.bonif || (/^BONIFICADA/i.test(it.label || '') && !(+it.unit)))); }
@@ -160,7 +160,7 @@ function aplicarBonus(p){
   p.itens.forEach(function(it, i){
     out.push(it);
     if (ult[it.cod] === i){ var c = catIt(p, it), b = Math.floor(pagos[it.cod] / (c.l6.m || 5));
-      if (b > 0) out.push({ cod: it.cod, desc: it.desc, qty: b, unit: 0, label: 'BONIFICADA · Compre 5 leve 6', marca: it.marca, bonif: true }); }
+      if (b > 0) out.push({ cod: it.cod, desc: it.desc, qty: b, unit: 0, label: 'BONIFICADA · ' + (c.l6.nome || 'Compre 5 leve 6'), marca: it.marca, bonif: true }); }
   });
   p.itens = out;
 }
@@ -178,8 +178,8 @@ function dinAvisos(p){
   p.itens.forEach(function(it){
     var c = catIt(p, it); if (!c) return;
     if (c.l6 && !isBonif(it) && !vistos['l' + c.cod]){ vistos['l' + c.cod] = 1; var q6 = p.itens.reduce(function(s2, x){ return s2 + (x.cod === c.cod && !isBonif(x) && !x.taxa ? +x.qty || 0 : 0); }, 0), m6 = c.l6.m || 5, b6 = Math.floor(q6 / m6);
-      if (b6) out.push([1, '✓ ' + c.cod + ': ' + b6 + ' peça(s) bonificada(s) incluída(s) · compre 5 leve 6']);
-      if (q6 % m6) out.push([0, 'Faltam ' + (m6 - q6 % m6) + ' pç de ' + c.cod + ' para ganhar +1 bonificada (compre 5 leve 6)']); }
+      if (b6) out.push([1, '✓ ' + c.cod + ': ' + b6 + ' peça(s) bonificada(s) incluída(s) · ' + (c.l6.nome || 'compre 5 leve 6')]);
+      if (q6 % m6) out.push([0, 'Faltam ' + (m6 - q6 % m6) + ' pç de ' + c.cod + ' para ganhar +1 bonificada (' + (c.l6.nome || 'compre 5 leve 6') + ')']); }
     if (c.pq && !vistos['q' + c.cod]){ vistos['q' + c.cod] = 1; var q = dinQtd(p, function(cc){ return cc.cod === c.cod; }), nx = c.pq.q.find(function(t){ return q < t[0]; }), on = c.pq.q.filter(function(t){ return q >= t[0]; }).pop();
       if (on) out.push([1, '✓ ' + c.cod + ': ' + c.pq.nome + ' ' + fmt(on[1]) + ' aplicada (' + q + ' ' + c.pq.u + ')']);
       if (nx) out.push([0, 'Faltam ' + (nx[0] - q) + ' ' + c.pq.u + ' de ' + c.cod + ' para ' + fmt(nx[1]) + ' cada']); }
@@ -386,7 +386,8 @@ function hojeISO(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d
 function venceL6(c){
   var h = hojeISO();
   (c.grupos || []).forEach(function(g){ (g.marcas || []).forEach(function(m){ (m.itens || []).forEach(function(it){
-    if (it.l6 && it.l6.ate && h > it.l6.ate){ if (it.p0) it.p = it.p0; delete it.l6; if (it.tag === 'Promoção') delete it.tag; }
+    if (it.pate && h > it.pate){ if (it.p0) it.p = it.p0; delete it.pate; }
+    if (it.l6 && it.l6.ate && h > it.l6.ate){ delete it.l6; if (it.tag === 'Promoção') delete it.tag; }
   }); }); });
   return c;
 }
@@ -403,7 +404,7 @@ var FATOR_TAB = { michael: 0.645, dreamer: 0.9 }; // Michael 14% + 25% · Dreame
 var CADEIAS = { dylan: [[12,10,10],[12,10,15],[12,10,20],[12,10],[12]], avs: [[10,5]], michael: [[14,25]], dreamer: [[10]] };
 function numBR(x){ return String(Math.round(x*10)/10).replace('.', ','); }
 function precoInfo(p, it){
-  if (isBonif(it)){ var cb = acharItem(p.grupo, it.cod), pidb = politicaId(p.grupo, p.politica), ob = cb && cb.it.o && (cb.it.o[pidb] || cb.it.o.normal); return { tab: ob ? r2(ob) : 0, desc: 'Bonificada (compre 5 leve 6)' }; }
+  if (isBonif(it)){ var cb = acharItem(p.grupo, it.cod), pidb = politicaId(p.grupo, p.politica), ob = cb && cb.it.o && (cb.it.o[pidb] || cb.it.o.normal); return { tab: ob ? r2(ob) : 0, desc: 'Bonificada (' + String(it.label || '').replace(/^BONIFICADA · /i, '') + ')' }; }
   if (it.base != null && p.desc_avista){
     var pb = precoInfo(p, { cod: it.cod, unit: it.base, label: it.label }), extra = p.desc_avista + '% à vista';
     if (!pb.tab) return { tab: r2(it.base), desc: extra };
@@ -960,7 +961,7 @@ function linhaItem(p, it, i, travado){
     '<div class="cod">' + esc(it.cod) + (it.marca ? ' <span class="muted" style="font-weight:600">· ' + esc(it.marca) + '</span>' : '') + ' <span class="tag" style="background:#1a8f3c">🎁 GRÁTIS</span></div>' +
     '<div class="ds">' + esc(it.desc) + ' · <b>' + esc(it.label || 'BONIFICADA') + '</b></div>' +
     '<div class="ctl"><b>' + it.qty + ' × ' + fmt(0) + '</b><span class="lt">' + fmt(0) + '</span></div>' +
-    '<div class="muted" style="font-size:12px;margin-top:4px">Entra automaticamente: 1 peça a cada 5 do mesmo modelo (Promoção Celebrate até 18/12/2026).</div></div></div>';
+    (function(){ var cb = catIt(p, it), l = cb && cb.l6; return l ? '<div class="muted" style="font-size:12px;margin-top:4px">Entra automaticamente: 1 peça a cada ' + (l.m || 5) + ' do mesmo modelo (' + esc(l.promo || 'Promoção') + ' até ' + l.ate.split('-').reverse().join('/') + ').</div>' : ''; })() + '</div></div>';
   if (it.taxa) return '<div class="it it-taxa" data-i="' + i + '"><div class="tx-ic">🚚</div><div><div class="cod">' + esc(it.cod) + '</div><div class="ds">' + esc(it.desc) + '</div>' +
     '<div class="ctl"><b>1 × ' + fmt(it.unit) + '</b><span class="lt">' + fmt(it.unit) + '</span></div><div class="muted" style="font-size:12px;margin-top:4px">Sai automaticamente quando o pedido líquido passa de ' + fmt((REGRAS[p.grupo] && REGRAS[p.grupo].taxa || {}).abaixo || 0) + '.</div></div></div>';
   var img = imgDe(p.grupo, it.cod);

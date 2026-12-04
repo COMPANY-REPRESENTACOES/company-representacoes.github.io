@@ -132,7 +132,30 @@ def main():
                 if ate and e.get('p0'):
                     it.setdefault('p0', {})[pid] = e['p0']; it['p'][pid] = e['price']
                     it['l6'] = {'m': 5, 'ate': ate.group(1)}; it['tag'] = 'Promoção'; n += 1
+                    it['l6']['nome'] = 'Compre 5 leve 6'; it['l6']['promo'] = 'Promoção Celebrate'; it['pate'] = ate.group(1)
         resumo.append('celebrate compre 5 leve 6: %d preços' % n)
+
+    # Duonn Promoção de Dezembro (PROMO_CFG da página): 12/10/20 para todos + compre 3 ganhe 1 nos modelos de cods
+    for m in grupos['dylan']['marcas']:
+        if m['id'] != 'duonn':
+            continue
+        n = 0
+        for pid, pasta in m['links'].items():
+            html = pagina(pasta)
+            cfg = re.search(r'var PROMO_CFG = (\{.*?\});', html)
+            cfg = json.loads(cfg.group(1)) if cfg else None
+            for it, e in casar(m['itens'], catalogo_pagina(html)):
+                it.pop('l6', None)
+                it['p'][pid] = e['price']
+                if e.get('p0'):
+                    it.setdefault('p0', {})[pid] = e['p0']
+                if cfg and cfg.get('reverte'):
+                    it['pate'] = cfg['ate']
+                if cfg and it['cod'] in cfg['cods']:
+                    it['l6'] = {'m': cfg['m'], 'ate': cfg['ate'], 'nome': cfg['nome'], 'promo': cfg['promo']}; n += 1
+                if cfg:
+                    it['tag'] = 'Promoção'
+        resumo.append('duonn compre 3 ganhe 1: %d preços com bonificação' % n)
 
     with open(CAT, 'w', encoding='utf-8') as f:
         f.write(json.dumps(C, ensure_ascii=False, separators=(',', ':')))
