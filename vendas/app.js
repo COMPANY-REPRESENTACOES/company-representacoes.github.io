@@ -192,7 +192,21 @@ function dinAvisos(p){
   });
   return out;
 }
-function dinBox(p){ var a = dinAvisos(p); if (!a.length) return ''; return '<div class="regra">' + a.map(function(x){ return x[0] ? '<div class="rl"><span>' + esc(x[1]) + '</span></div>' : '<div class="ri" style="color:#b42318;font-weight:700">' + esc(x[1]) + '</div>'; }).join('') + '</div>'; }
+/* Prazão Papai Noel (Dylan Group, dezembro/2026): pedido a partir de R$ 10 mil em uma das marcas */
+var PRAZAO = [
+  { v: 'PRAZÃO PAPAI NOEL · Opção 1 (10x): 28/56/84/112/140/168/196/224/252/280 dias' },
+  { v: 'PRAZÃO PAPAI NOEL · Opção 2 (5x): 98/126/154/182/210 dias · 1º em março de 2027' }
+], PRAZAO_MIN = 10000, PRAZAO_ATE = '2026-12-31';
+function prazaoOn(){ return hojeISO() <= PRAZAO_ATE; }
+function prazaoMarcas(p){ var m = {}; p.itens.forEach(function(it){ if (it.taxa || isBonif(it)) return; var k = it.marca || '—'; m[k] = r2((m[k] || 0) + r2(it.qty * it.unit)); }); return m; }
+function prazaoAvisos(p){
+  if (p.grupo !== 'dylan' || !prazaoOn() || !p.itens.length) return [];
+  var m = prazaoMarcas(p), ok = Object.keys(m).filter(function(k){ return m[k] >= PRAZAO_MIN; }), escolhido = /^PRAZÃO PAPAI NOEL/.test(p.prazo || '');
+  if (ok.length) return [[1, '🎅 Prazão Papai Noel liberado (' + ok.join(', ') + ' a partir de R$ 10 mil): 10x a cada 28 dias ou 5x com 1º boleto em março de 2027' + (escolhido ? ' · escolhido no prazo' : ' · escolha no campo Prazo')]];
+  var mx = Object.keys(m).reduce(function(a, k){ return m[k] > (a ? m[a] : -1) ? k : a; }, '');
+  return [[0, (escolhido ? '⚠ Prazo Prazão Papai Noel escolhido, mas nenhuma marca chegou a R$ 10 mil. ' : '') + 'Prazão Papai Noel: faltam ' + fmt(r2(PRAZAO_MIN - (m[mx] || 0))) + ' em ' + mx + ' para liberar']];
+}
+function dinBox(p){ var a = dinAvisos(p).concat(prazaoAvisos(p)); if (!a.length) return ''; return '<div class="regra">' + a.map(function(x){ return x[0] ? '<div class="rl"><span>' + esc(x[1]) + '</span></div>' : '<div class="ri" style="color:#b42318;font-weight:700">' + esc(x[1]) + '</div>'; }).join('') + '</div>'; }
 function regraDe(gid){ return REGRAS[gid] || null; }
 function nParcelas(pz){ return String(pz).split('/').length; }
 /* devolve '' se o prazo vale para esse total, ou o motivo se não vale */
@@ -230,7 +244,7 @@ function avisosRegra(p){
 function confereRegra(p, acao){ var av = avisosRegra(p); return !av.length || confirm(av.join('\n') + '\n\n' + acao + ' mesmo assim?'); }
 function prazoCampo(p, travado){
   var r = regraDe(p.grupo);
-  if (!r) return '<input class="in" id="ePrazo" list="prazosL" value="' + esc(p.prazo) + '"><datalist id="prazosL">' + PRAZOS.map(function(x){ return '<option value="' + x + '">'; }).join('') + '</datalist>';
+  if (!r) return '<input class="in" id="ePrazo" list="prazosL" value="' + esc(p.prazo) + '"><datalist id="prazosL">' + (p.grupo === 'dylan' && prazaoOn() ? PRAZAO.map(function(x){ return x.v; }) : []).concat(PRAZOS).map(function(x){ return '<option value="' + x + '">'; }).join('') + '</datalist>';
   if (r.ziron){
     var zl = r.avistas.map(function(a){ return a.nome; }).concat(PRAZOS.filter(function(x){ return x !== 'À vista'; }));
     return '<input class="in" id="ePrazo" list="prazosL" value="' + esc(p.prazo) + '"' + (travado ? ' disabled' : '') + '><datalist id="prazosL">' + zl.map(function(x){ return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
