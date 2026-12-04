@@ -1307,6 +1307,7 @@
   var PROMO_ATE = '2026-12-18';
   var PROMO_ON = (function(){ var d = new Date(); return (d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)) <= PROMO_ATE; })();
   if (!PROMO_ON) ITEMS.forEach(function(it){ if (it.p0) it.price = it.p0; });
+  var PROMO_CFG = {"m": 5, "nome": "Compre 5 leve 6", "cods": null};
   var REP_PHONE = "5565992993824"; // WhatsApp do representante (Company Representações)
 
   var cart = {}; // n -> qty (plain items) or {qty, unit, label} (tiered/batch) or {colorQty:{color:qty}} (color items)
@@ -1487,6 +1488,8 @@
     var v = cart[n];
     var colorQty = (v && typeof v === 'object' && v.colorQty) ? v.colorQty : {};
     colorQty = Object.assign({}, colorQty);
+    var prevT = Object.keys(colorQty).reduce(function(s2, c){ return s2 + colorQty[c]; }, 0), newT = prevT - (colorQty[color] || 0) + qty;
+    var itP = ITEMS.find(function(i){ return i.n === n; }); qty = Math.max(0, qty + promoAdj(itP, prevT, newT) - newT);
     if (qty <= 0) delete colorQty[color]; else colorQty[color] = qty;
     if (Object.keys(colorQty).length === 0){
       delete cart[n];
@@ -1554,7 +1557,7 @@
         '</div>'+
         '<div class="item-code">'+it.cod+'</div>'+
         '<div class="item-desc">'+it.desc+'</div>'+packHTML(it)+
-        (PROMO_ON && it.avail ? '<div class="cel-tag">🎁 Compre 5 leve 6</div>' : '')+
+        promoTag(it)+
         (it.tiers ? '' :
           '<div class="price-row">'+
             '<span class="price">'+fmt(it.price)+
@@ -1588,6 +1591,7 @@
 
   function setQty(n, qty){
     qty = Math.max(0, Math.min(999, qty|0));
+    qty = promoAdj(ITEMS.find(function(i){ return i.n === n; }), (typeof cart[n] === 'number' ? cart[n] : 0), qty);
     if (qty <= 0) delete cart[n]; else cart[n] = qty;
     saveCart();
     render();
@@ -1747,44 +1751,70 @@
         label: label
       });
     });
-    if (PROMO_ON){
-      var porN = {}, ult = {};
-      entries.forEach(function(e, i){ porN[e.it.n] = (porN[e.it.n] || 0) + e.qty; ult[e.it.n] = i; });
-      var out = [];
-      entries.forEach(function(e, i){
-        out.push(e);
-        if (ult[e.it.n] === i){
-          var b = Math.floor(porN[e.it.n] / 5);
-          if (b > 0) out.push({ it: e.it, qty: b, unit: 0, bonus: true,
-            label: 'BONIFICADA · Compre 5 leve 6' + (e.it.colors && e.it.colors.length > 1 ? ' · cor a combinar' : '') });
-        }
-      });
-      entries = out;
-    }
-    return entries;
+    return promoSplit(entries);
   }
 
-  var celB = 0, celToastT = null;
-  function celToast(msg){
+
+  /* PROMO v2: a peça bonificada fica DENTRO da quantidade do item e nunca entra na soma.
+     A cada (m+1) peças do mesmo modelo, 1 é grátis. Ao chegar em m (ou múltiplo) a peça grátis entra sozinha. */
+  function promoM(it){ return (PROMO_ON && it && (!PROMO_CFG.cods || PROMO_CFG.cods.indexOf(it.cod) > -1)) ? PROMO_CFG.m : 0; }
+  function promoAdj(it, prevT, newT){
+    var m = promoM(it); if (!m || newT <= 0 || newT % (m+1) !== m) return newT;
+    return newT > prevT ? newT + 1 : newT - 1;
+  }
+  function promoSplit(entries){
+    if (!PROMO_ON) return entries;
+    var tot = {}, ult = {};
+    entries.forEach(function(e, i){ if (!promoM(e.it)) return; tot[e.it.n] = (tot[e.it.n] || 0) + e.qty; ult[e.it.n] = i; });
+    var free = {}, bon = {};
+    Object.keys(tot).forEach(function(k){ var it = entries[ult[k]].it, m = promoM(it); free[k] = Math.floor(tot[k] / (m+1)); bon[k] = []; });
+    for (var i = entries.length - 1; i >= 0; i--){
+      var e = entries[i], k = e.it.n; if (!free[k]) continue;
+      var d = Math.min(free[k], e.qty); if (!d) continue;
+      free[k] -= d;
+      bon[k].unshift({ it: e.it, qty: d, unit: 0, bonus: true, label: 'BONIFICADA · ' + PROMO_CFG.nome + (e.color ? ' · Cor: ' + e.color : ''), color: e.color });
+      entries[i] = Object.assign({}, e, { qty: e.qty - d });
+    }
+    var out = [];
+    entries.forEach(function(e, i){
+      if (e.qty > 0) out.push(e);
+      if (bon[e.it.n] && ult[e.it.n] === i) bon[e.it.n].forEach(function(b){ out.push(b); });
+    });
+    return out;
+  }
+  var promoB = 0, promoToastT = null;
+  function promoToast(msg){
     var t = document.getElementById('celToast');
     if (!t){ t = document.createElement('div'); t.id = 'celToast'; t.className = 'cel-toast'; document.body.appendChild(t); }
     t.innerHTML = msg; t.classList.add('show');
-    clearTimeout(celToastT); celToastT = setTimeout(function(){ t.classList.remove('show'); }, 3200);
+    clearTimeout(promoToastT); promoToastT = setTimeout(function(){ t.classList.remove('show'); }, 3600);
+  }
+  function promoAviso(){
+    if (!PROMO_ON) return;
+    var be = cartEntries(), bq = be.reduce(function(s2, e){ return s2 + (e.bonus ? e.qty : 0); }, 0);
+    if (bq > promoB){ var lb = be.filter(function(e){ return e.bonus; }).pop(); promoToast('🎁 <b>' + (lb ? lb.it.cod : '') + '</b>: peça bonificada incluída · <b>não soma no total</b>'); }
+    else if (bq === promoB){
+      var tq = {}, mm = {}; be.forEach(function(e){ var m = promoM(e.it); if (m){ tq[e.it.cod] = (tq[e.it.cod] || 0) + e.qty; mm[e.it.cod] = m; } });
+      var quase = Object.keys(tq).filter(function(k){ return tq[k] % (mm[k]+1) === mm[k]-1; });
+      if (quase.length && window.__prQuase !== quase.join()) promoToast('Adicione mais <b>1 peça</b> de ' + quase[0] + ' e ganhe <b>+1 bonificada</b> (' + PROMO_CFG.nome.toLowerCase() + ')');
+      window.__prQuase = quase.join();
+    }
+    promoB = bq;
+  }
+  function promoFreeOf(n){
+    var it = ITEMS.find(function(i){ return i.n === n; }), m = promoM(it); if (!m) return 0;
+    var v = cart[n], t = 0;
+    if (v && typeof v === 'object') t = v.colorQty ? Object.keys(v.colorQty).reduce(function(s2, c){ return s2 + v.colorQty[c]; }, 0) : (v.qty || 0); else t = v || 0;
+    return Math.floor(t / (m+1));
+  }
+  function promoTag(it){
+    if (!PROMO_ON || !it.avail || !promoM(it)) return '';
+    var f = promoFreeOf(it.n);
+    return '<div class="cel-tag">' + (f ? '🎁 ' + f + (f > 1 ? ' bonificadas' : ' bonificada') + ' no pedido · não soma' : '🎁 ' + PROMO_CFG.nome) + '</div>';
   }
 
   function updateCartBar(){
-    if (PROMO_ON){
-      var be = cartEntries(), bq = be.reduce(function(s2, e){ return s2 + (e.bonus ? e.qty : 0); }, 0);
-      if (bq > celB){ var lb = be.filter(function(e){ return e.bonus; }).pop(); celToast('🎁 Compre 5 leve 6: <b>+1 ' + (lb ? lb.it.cod : '') + '</b> bonificada incluída no pedido (sem custo)'); }
-      else if (bq === celB){
-        var fal = cartEntries().filter(function(e){ return !e.bonus; }), porN2 = {};
-        fal.forEach(function(e){ porN2[e.it.cod] = (porN2[e.it.cod] || 0) + e.qty; });
-        var quase = Object.keys(porN2).filter(function(k){ return porN2[k] % 5 === 4; });
-        if (quase.length && window.__celQuase !== quase.join()) celToast('Falta <b>1 peça</b> de ' + quase[0] + ' para ganhar 1 bonificada (compre 5 leve 6)');
-        window.__celQuase = quase.join();
-      }
-      celB = bq;
-    }
+    promoAviso();
     var entries = cartEntries();
     var count = entries.reduce(function(s,e){ return s+e.qty; }, 0);
     var total = entries.reduce(function(s,e){ return s+e.qty*e.unit; }, 0);
