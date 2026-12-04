@@ -120,6 +120,20 @@ def main():
                 'tag': 'Promoção', 'showroom': True, 'max': e0.get('max', 1)})
         resumo.append('%s renove seu showroom: %d kits' % (m['id'], len(kits)))
 
+    # Promoção Celebrate (compre 5 leve 6 + 12/10/20 até 18/12/2026): preço da página, preço anterior (p0) e regra l6
+    for m in grupos['dylan']['marcas']:
+        if m['id'] != 'celebrate':
+            continue
+        n = 0
+        for pid, pasta in m['links'].items():
+            html = pagina(pasta)
+            ate = re.search(r"var PROMO_ATE = '(\d{4}-\d\d-\d\d)'", html)
+            for it, e in casar(m['itens'], catalogo_pagina(html)):
+                if ate and e.get('p0'):
+                    it.setdefault('p0', {})[pid] = e['p0']; it['p'][pid] = e['price']
+                    it['l6'] = {'m': 5, 'ate': ate.group(1)}; it['tag'] = 'Promoção'; n += 1
+        resumo.append('celebrate compre 5 leve 6: %d preços' % n)
+
     with open(CAT, 'w', encoding='utf-8') as f:
         f.write(json.dumps(C, ensure_ascii=False, separators=(',', ':')))
     print('\n'.join(resumo))
