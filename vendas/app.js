@@ -427,7 +427,7 @@ function precoInfo(p, it){
   }
   var dpi = it.base == null ? dinPreco(p, it) : null;
   if (dpi && Math.abs(r2(dpi.u) - r2(it.unit)) < 0.011){
-    if (dpi.d) return { tab: r2(dpi.tab), desc: dpi.d };
+    if (dpi.d) return { tab: r2(dpi.tab), desc: (p.grupo === 'michael' ? '14+25% + ' : '') + dpi.d };
     var rt = it.unit / dpi.tab, chd = (CADEIAS[p.grupo] || []).find(function(c){ return Math.abs(c.reduce(function(m, x){ return m * (1 - x/100); }, 1) - rt) < 0.0015; });
     return { tab: r2(dpi.tab), desc: Math.abs(rt - 1) < 0.0006 ? 'sem desconto' : chd ? chd.join('+') + '%' : numBR((1 - rt) * 100) + '%' };
   }
@@ -445,6 +445,16 @@ function precoInfo(p, it){
       if (Math.abs(esp2 - r2(it.unit)) < 0.011){ var parts = []; if (cp.promo) parts.push('Promoção'); else if (dpp.pct) parts.push(dpp.pct + '%'); if (dpp.av) parts.push(dpp.av + '% à vista'); return { tab: r2(cp.tab), desc: parts.length ? parts.join(' + ') : 'sem desconto' }; } }
   }
   var a = acharItem(p.grupo, it.cod), pid = politicaId(p.grupo, p.politica), unit = r2(it.unit), tab = null, d = 0;
+  /* Michael: preço do catálogo já vem com 14% + 25% (o = preço normal dos itens em promoção); tabela = preço normal ÷ 0,645 */
+  if (a && pid && p.grupo === 'michael' && unit >= 0){
+    var mb = (a.it.o && a.it.o[pid]) || a.it.p[pid];
+    if (mb != null){
+      var mt = r2(mb / FATOR_TAB.michael);
+      if (Math.abs(unit - r2(mb)) < 0.011) return { tab: mt, desc: '14+25%' };
+      if (unit < mb) return { tab: mt, desc: '14+25% + ' + (a.it.tag && /promo/i.test(a.it.tag) ? 'Promoção' : numBR((1 - unit / mb) * 100) + '%') };
+      return { tab: mt, desc: numBR((1 - unit / mt) * 100) + '%' };
+    }
+  }
   if (a && pid){
     var o = a.it.o && a.it.o[pid], cp = a.it.p[pid];
     if (p.grupo === 'equipo'){ d = /^18/.test(pid) ? 18 : 15; var base = o || cp; if (base != null) tab = base / (1 - d/100); }
@@ -470,6 +480,7 @@ function precoInfo(p, it){
 function tabelaDe(gid, pid, it){
   var pr = it.p && it.p[pid], o = it.o && it.o[pid];
   if (gid === 'equipo'){ var d = /^18/.test(pid) ? 18 : 15, b = o || pr; return b != null ? r2(b / (1 - d/100)) : null; }
+  if (gid === 'michael'){ var mb = o || pr; return mb != null ? r2(mb / FATOR_TAB.michael) : null; }
   if (o) return r2(o);
   if (pr != null && FATOR_TAB[gid] && !(it.tag && /promo|oferta/i.test(it.tag))) return r2(pr / FATOR_TAB[gid]);
   return pr != null ? r2(pr) : null;

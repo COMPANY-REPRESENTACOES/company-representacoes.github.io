@@ -1786,8 +1786,12 @@
   function pxInfo(e){
     try {
       var it = e.it;
-      if (it.promo && it.orig) return { tab: it.orig, label: 'Promoção' };
-      var tab = it.price ? pxR2(it.price / 0.645) : e.unit;
+      /* tabela cheia = preço normal (já com 14% + 25%) ÷ 0,645; nos itens em promoção o preço normal fica em orig */
+      var base = (it.promo && it.orig) ? it.orig : it.price;
+      if (!base) return { tab: e.unit, label: '—' };
+      var tab = pxR2(base / 0.645);
+      if (Math.abs(e.unit - base) < 0.006) return { tab: tab, label: '14% + 25%' };
+      if (e.unit < base) return { tab: tab, label: '14% + 25% + ' + (it.promo ? 'Promoção' : pxPctStr(e.unit / base)) };
       return { tab: tab, label: pxLabel(e.unit, tab, [['14% + 25%',0.645]]) };
     } catch(err){ return { tab: e.unit, label: '—' }; }
   }
@@ -4180,8 +4184,12 @@
   function pxInfo(e){
     try {
       var it = e.it;
-      if (it.promo && it.orig) return { tab: it.orig, label: 'Promoção' };
-      var tab = it.price ? pxR2(it.price / 0.645) : e.unit;
+      /* tabela cheia = preço normal (já com 14% + 25%) ÷ 0,645; nos itens em promoção o preço normal fica em orig */
+      var base = (it.promo && it.orig) ? it.orig : it.price;
+      if (!base) return { tab: e.unit, label: '—' };
+      var tab = pxR2(base / 0.645);
+      if (Math.abs(e.unit - base) < 0.006) return { tab: tab, label: '14% + 25%' };
+      if (e.unit < base) return { tab: tab, label: '14% + 25% + ' + (it.promo ? 'Promoção' : pxPctStr(e.unit / base)) };
       return { tab: tab, label: pxLabel(e.unit, tab, [['14% + 25%',0.645]]) };
     } catch(err){ return { tab: e.unit, label: '—' }; }
   }
