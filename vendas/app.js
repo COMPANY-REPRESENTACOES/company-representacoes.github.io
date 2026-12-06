@@ -829,7 +829,7 @@ function cardPedido(p){
       (p.origem === 'express' ? '<span class="badge b-express">Pedido Express</span>' : '') +
       (souAdmin() ? '<span class="badge">' + esc(CFG.vendedores[p.vendedor_codigo] || p.vendedor_codigo) + '</span>' : '') +
       (pendentes(p.id) ? '<span class="badge b-pend">⟳ aguardando envio</span>' : '') + '</div>' +
-    '<div class="ped-del-w"><button type="button" class="btn sm ped-del" data-del="' + esc(p.id) + '">🗑 Excluir</button></div></a>';
+    '<div class="ped-del-w"><button type="button" class="btn sm ped-del x-del" data-del="' + esc(p.id) + '">🗑 Excluir</button></div></a>';
 }
 /* excluir pedido (com confirmação) */
 function confirmarExcluir(id){
@@ -1328,7 +1328,7 @@ function telaClientes(arg){
         '<div class="muted" style="font-size:13px">' + esc([fmtDoc(c.doc), [c.cidade, c.uf].filter(Boolean).join('/'), c.telefone].filter(Boolean).join(' · ')) + '</div>' +
         '<div class="muted" style="font-size:12.5px">Última compra: ' + (cp.ult ? dataCurta(cp.ult) : '—') + '</div>' +
         (c._erro ? '<div class="note bad" style="margin:6px 0 0">' + esc(c._erro) + '</div>' : '') + '</div>' +
-        '<div class="row" style="gap:6px"><a class="btn sm" href="#cliente/' + c.id + '">✏️ Editar</a><button type="button" class="btn sm btn-del" data-cdel="' + esc(c.id) + '">🗑 Excluir</button><button class="btn sm" data-ver="' + esc(c.nome) + '">' + cp.n + ' pedido(s)</button><a class="btn sm pri" href="#novo/' + c.id + '">Novo pedido</a></div></div></div>';
+        '<div class="acts-del"><div class="row" style="gap:6px"><a class="btn sm" href="#cliente/' + c.id + '">✏️ Editar</a><button class="btn sm" data-ver="' + esc(c.nome) + '">' + cp.n + ' pedido(s)</button><a class="btn sm pri" href="#novo/' + c.id + '">Novo pedido</a></div><button type="button" class="btn sm x-del" data-cdel="' + esc(c.id) + '">🗑 Excluir</button></div></div></div>';
     }).join('') : '<div class="card empty">' + (S.clientes.length ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda.') + '</div>') + '</div>');
   var qi = document.getElementById('qCli'), tq = null;
   qi.oninput = function(){ var v = this.value; clearTimeout(tq); tq = setTimeout(function(){
@@ -2133,7 +2133,7 @@ function telaTransportadoras(arg){
       var loc = [t.cidade, t.uf].filter(Boolean).join(' / ');
       return '<div class="card tr-card"><div class="tr-av">' + esc(String(t.nome || '?').trim().slice(0,1).toUpperCase()) + '</div><div class="tr-i"><b>' + esc(t.nome) + '</b>' +
         (loc ? '<span class="muted">📍 ' + esc(loc) + '</span>' : '') + '<div class="tr-tels">' + foneLink(t.telefone) + foneLink(t.telefone2) + (!t.telefone && !t.telefone2 ? '<span class="muted" style="font-size:12.5px">sem telefone</span>' : '') + '</div></div>' +
-        '<div class="tr-acts"><a class="btn sm" href="#transportadoras/' + esc(t.id) + '">✏️ Editar</a><button type="button" class="btn sm bad" data-trdel="' + esc(t.id) + '">🗑 Excluir</button></div></div>';
+        '<div class="tr-acts"><a class="btn sm" href="#transportadoras/' + esc(t.id) + '">✏️ Editar</a><button type="button" class="btn sm x-del" data-trdel="' + esc(t.id) + '">🗑 Excluir</button></div></div>';
     }).join('') : '<div class="card empty">' + (todos.length ? 'Nenhuma transportadora com essa busca.' : 'Nenhuma transportadora cadastrada.') + '</div>') + '</div>';
   casca(html);
   document.getElementById('trQ').oninput = function(){ S.fTrQ = this.value; var pos = this.selectionStart; telaTransportadoras(); var e = document.getElementById('trQ'); e.focus(); e.setSelectionRange(pos, pos); };
@@ -2162,7 +2162,7 @@ function editarTransp(t){
       '<div><label class="lb">Cidade</label><input class="in" id="tCid" list="tCidL" autocomplete="off" value="' + esc(t.cidade) + '"><datalist id="tCidL">' + cidades.map(function(c){ return '<option value="' + esc(c) + '">'; }).join('') + '</datalist></div>' +
       '<div><label class="lb">Estado</label><select class="in" id="tUf"><option value="">Selecione</option>' + UFS.slice().sort().map(function(u){ return '<option value="' + u + '"' + (t.uf === u ? ' selected' : '') + '>' + u + ' – ' + esc(UF_NOMES[u] || u) + '</option>'; }).join('') + '</select></div>' +
     '</div></div>' +
-    '<div class="row" style="margin-top:14px;gap:8px">' + (novo ? '' : '<button class="btn bad" id="tDel">Excluir</button>') + '<span class="grow"></span><a class="btn" href="#transportadoras">Cancelar</a><button class="btn pri" id="tSalvar">Salvar</button></div>';
+    '<div class="row" style="margin-top:14px;gap:8px">' + (novo ? '' : '<button class="btn x-del" id="tDel">🗑 Excluir</button>') + '<span class="grow"></span><a class="btn" href="#transportadoras">Cancelar</a><button class="btn pri" id="tSalvar">Salvar</button></div>';
   casca(html);
   var el = function(id){ return document.getElementById(id); };
   el('tSalvar').onclick = function(){
@@ -2484,7 +2484,7 @@ function telaRepresentadas(){
       return '<div class="card pad rep-card"><div class="row rep-top">' + (d.logo && d.logo.url ? '<img class="rep-logo-mini" src="' + esc(d.logo.url) + '" alt="">' : '') + '<div class="grow rep-info"><b>' + esc(r.nome) + '</b>' + (temOf ? ' <span class="badge" style="background:#f2c14e;color:#1c1c1e">oferta do mês</span>' : '') +
         (function(){ var t = REP_ANEXOS.reduce(function(s, c){ return s + (an[c[0]] || []).length; }, 0); return t ? ' <span class="badge">📎 ' + t + ' anexo' + (t > 1 ? 's' : '') + '</span>' : ''; })() +
         '<div class="muted" style="font-size:13px">' + esc([d.cnpj ? fmtDoc(d.cnpj) : '', d.telefone, d.email_pedidos].filter(Boolean).join(' · ') || 'Dados ainda não preenchidos') + '</div></div>' +
-        '</div><div class="rep-acts">' + (grupo(r.id) ? '<a class="btn sm" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn sm pri" href="#representada/' + esc(r.id) + '">Abrir</a><a class="btn sm" href="#representada/' + esc(r.id) + '/editar">✏️ Editar</a><button type="button" class="btn sm bad" data-repdel="' + esc(r.id) + '">🗑 Excluir</button></div></div>';
+        '</div><div class="rep-acts">' + (grupo(r.id) ? '<a class="btn sm" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn sm pri" href="#representada/' + esc(r.id) + '">Abrir</a><a class="btn sm" href="#representada/' + esc(r.id) + '/editar">✏️ Editar</a></div><div class="del-dir"><button type="button" class="btn sm x-del" data-repdel="' + esc(r.id) + '">🗑 Excluir</button></div></div>';
     }).join('') + '</div>');
   $app.querySelectorAll('[data-repdel]').forEach(function(b){ b.onclick = function(){ excluirRep(b.dataset.repdel); }; });
 }
@@ -2554,7 +2554,7 @@ function editarRep(r, nova){
     '<h2 class="sec">Observações</h2>' +
     '<textarea class="in" rows="5" id="rObs" placeholder="Qualquer anotação">' + esc(d.obs) + '</textarea>' +
     '</div>';
-  casca(html, (nova ? '' : '<button type="button" class="btn bad" id="rDel">🗑 Excluir</button>') + '<a class="btn" href="' + (nova ? '#representadas' : '#representada/' + esc(r.id)) + '">Cancelar</a><button class="btn pri" id="rSalvar">' + (nova ? 'Cadastrar representada' : 'Salvar alterações') + '</button>');
+  casca(html, (nova ? '' : '<button type="button" class="btn x-del" id="rDel" style="margin-right:auto">🗑 Excluir</button>') + '<a class="btn" href="' + (nova ? '#representadas' : '#representada/' + esc(r.id)) + '">Cancelar</a><button class="btn pri" id="rSalvar">' + (nova ? 'Cadastrar representada' : 'Salvar alterações') + '</button>');
   var el = function(id){ return document.getElementById(id); };
   function desenhaArqs(cat){ var w = el('rArqs_' + cat), n = d.anexos[cat].length; w.innerHTML = arquivosHtml(d.anexos[cat], true); ligarZoomArqs(w);
     el('rN_' + cat).textContent = n; el('rN2_' + cat).textContent = n; el('rN_' + cat).classList.toggle('on', n > 0); el('rG_' + cat).hidden = !n;

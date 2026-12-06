@@ -385,7 +385,6 @@ table.tb th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-sp
 /* Desempenho acompanha o tema */
 .dz-k,.dz-c{background:var(--surface)}
 .dz-seg{background:var(--seg)}
-.btn.sm.ped-del:not(.pri):not(.ok),.btn.ped-del:not(.pri):not(.ok){color:#b42318!important;border-color:#e3a19a!important;background:#fff!important}
 .btn.btn-del:not(.pri):not(.ok),.btn.btn-del:not(.pri):not(.ok):hover{background:#c0261b!important;color:#fff!important;border:1.5px solid #c0261b!important;font-weight:800}
 .btn.btn-del:disabled{opacity:.7}
 .cs-wrap{position:relative}
@@ -427,9 +426,14 @@ mark{background:rgba(242,193,78,.55);color:inherit;border-radius:3px;padding:0 1
 .rep-card .rep-info .badge{display:inline-block;margin:4px 4px 0 0;white-space:nowrap}
 .rep-card .rep-info .muted{margin-top:4px}
 .rep-card .rep-logo-mini{flex-shrink:0}
-.rep-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.rep-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
 .rep-acts .btn{justify-content:center;text-align:center;white-space:nowrap;width:100%;margin:0}
-@media (max-width:560px){.rep-acts{grid-template-columns:repeat(2,1fr)}}
+
+/* botão Excluir (padrão 06/12/2026): igual aos outros (só contorno, sem vermelho) e afastado no canto direito */
+.acts-del{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px}
+.acts-del .x-del{margin-left:auto}
+.del-dir{display:flex;justify-content:flex-end;margin-top:14px}
+.tr-acts{gap:22px!important}
 </style>
 </head>
 <body>
@@ -437,6 +441,6 @@ mark{background:rgba(242,193,78,.55);color:inherit;border-radius:3px;padding:0 1
 <div id="app"></div>
 <script src="config.js"></script>
 <script src="pdflib.js"></script>
-<script src="app.js?v=20261206f"></script>
+<script src="app.js?v=20261206g"></script>
 </body>
 </html>
