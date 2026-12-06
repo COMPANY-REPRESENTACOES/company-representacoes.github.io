@@ -2133,11 +2133,23 @@ function telaTransportadoras(arg){
       var loc = [t.cidade, t.uf].filter(Boolean).join(' / ');
       return '<div class="card tr-card"><div class="tr-av">' + esc(String(t.nome || '?').trim().slice(0,1).toUpperCase()) + '</div><div class="tr-i"><b>' + esc(t.nome) + '</b>' +
         (loc ? '<span class="muted">📍 ' + esc(loc) + '</span>' : '') + '<div class="tr-tels">' + foneLink(t.telefone) + foneLink(t.telefone2) + (!t.telefone && !t.telefone2 ? '<span class="muted" style="font-size:12.5px">sem telefone</span>' : '') + '</div></div>' +
-        '<a class="btn sm" href="#transportadoras/' + esc(t.id) + '">Editar</a></div>';
+        '<div class="tr-acts"><a class="btn sm" href="#transportadoras/' + esc(t.id) + '">✏️ Editar</a><button type="button" class="btn sm bad" data-trdel="' + esc(t.id) + '">🗑 Excluir</button></div></div>';
     }).join('') : '<div class="card empty">' + (todos.length ? 'Nenhuma transportadora com essa busca.' : 'Nenhuma transportadora cadastrada.') + '</div>') + '</div>';
   casca(html);
   document.getElementById('trQ').oninput = function(){ S.fTrQ = this.value; var pos = this.selectionStart; telaTransportadoras(); var e = document.getElementById('trQ'); e.focus(); e.setSelectionRange(pos, pos); };
   document.getElementById('trUf').onchange = function(){ S.fTrUf = this.value; telaTransportadoras(); };
+  $app.querySelectorAll('[data-trdel]').forEach(function(bt){ bt.onclick = function(){
+    var t = (S.transps || []).find(function(x){ return x.id === bt.dataset.trdel; }); if (t) excluirTransp(t);
+  }; });
+}
+/* excluir transportadora: só depois de confirmar (lista e tela de edição) */
+function excluirTransp(t, depois){
+  if (!navigator.onLine){ toast('Sem internet: para excluir a transportadora, conecte-se à internet.'); return; }
+  if (!confirm('Tem certeza que deseja excluir a transportadora ' + t.nome + '?\n\nEssa ação não pode ser desfeita.')) return;
+  api('transportadoras?id=eq.' + t.id, { method: 'DELETE', prefer: 'return=minimal' }).then(function(){
+    S.transps = (S.transps || []).filter(function(x){ return x.id !== t.id; }); kvSet('transportadoras', S.transps); toast('Transportadora excluída.');
+    if (depois) depois(); else telaTransportadoras();
+  }, function(e){ toast('Não foi possível excluir: ' + String(e.message).slice(0,140)); });
 }
 function editarTransp(t){
   var novo = !t; t = t || { nome: '', telefone: '', telefone2: '', cidade: '', uf: '' };
@@ -2165,12 +2177,7 @@ function editarTransp(t){
       toast('Transportadora salva.'); location.hash = '#transportadoras';
     }, function(e){ b.disabled = false; b.textContent = 'Salvar'; toast('Não foi possível salvar: ' + String(e.message).slice(0,140)); });
   };
-  if (el('tDel')) el('tDel').onclick = function(){
-    if (!confirm('Excluir a transportadora ' + t.nome + '?')) return;
-    api('transportadoras?id=eq.' + t.id, { method: 'DELETE', prefer: 'return=minimal' }).then(function(){
-      S.transps = (S.transps || []).filter(function(x){ return x.id !== t.id; }); kvSet('transportadoras', S.transps); toast('Transportadora excluída.'); location.hash = '#transportadoras';
-    }, function(e){ toast('Não foi possível excluir: ' + String(e.message).slice(0,140)); });
-  };
+  if (el('tDel')) el('tDel').onclick = function(){ excluirTransp(t, function(){ location.hash = '#transportadoras'; }); };
   el('tNome').focus();
 }
 
