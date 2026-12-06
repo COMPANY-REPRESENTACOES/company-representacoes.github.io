@@ -2680,9 +2680,7 @@ Promise.all([kvGet('pedidos'), kvGet('clientes'), kvGet('fila'), carregarCatalog
   S.pedidos = r[0] || {}; S.clientes = r[1] || []; S.fila = r[2] || []; S.cfila = r[4] || [];
   render();
   /* ao abrir: tela "Sincronizando · Atualizando seus dados…" (como no Suas Vendas) até a sincronia terminar */
-  if (S.sess && navigator.onLine){ splashSync(true); var lim = setTimeout(function(){ splashSync(false); }, 20000);
-    sincronizar().then(function(){ clearTimeout(lim); splashSync(false); }); }
-  else sincronizar();
+  if (S.sess) syncComTela(true); else sincronizar();
   pegaVersao().then(function(v){ VER_ATUAL = v; });
 });
 /* ---------- sincronia automática ao abrir / voltar ao programa (padrão desde 06/12/2026) ---------- */
@@ -2691,6 +2689,31 @@ function splashSync(on, txt){
   if (!on){ if (el) el.remove(); return; }
   if (!el){ el = document.createElement('div'); el.id = 'syncSplash'; document.body.appendChild(el); }
   el.innerHTML = '<div class="ss-box"><img src="company.png" alt=""><div class="ss-ico">⟳</div><b>Sincronizando</b><span>' + esc(txt || 'Atualizando seus dados…') + '</span></div>';
+}
+/* sincroniza mostrando a tela; se a sincronia não for feita (sem internet, erro, pedido/cliente que não subiu), avisa com opção de tentar de novo */
+function syncComTela(mostra, comCatalogo){
+  if (!S.sess) return Promise.resolve();
+  if (!navigator.onLine){ if (mostra) avisoSync('Sem conexão com a internet.'); return Promise.resolve(); }
+  if (mostra) splashSync(true);
+  var lim = setTimeout(function(){ splashSync(false); }, 20000);
+  return (comCatalogo ? carregarCatalogo() : Promise.resolve()).then(function(){ return sincronizar(); }).then(function(){
+    clearTimeout(lim); splashSync(false);
+    if (S.sess && S.syncErr && mostra && podeRecarregar()) avisoSync(S.syncErr);
+  });
+}
+function avisoSync(motivo){
+  var old = document.getElementById('syncAviso'); if (old) old.remove();
+  if (/Failed to fetch|NetworkError|Load failed|network/i.test(motivo)) motivo = 'Não foi possível conectar ao servidor. Verifique a internet e tente de novo.';
+  var n = S.fila.length + S.cfila.length;
+  var el = document.createElement('div'); el.id = 'syncAviso';
+  el.innerHTML = '<div class="sa-box"><div class="sa-t">⚠️ Sincronização não realizada</div>' +
+    '<p>' + esc(motivo) + '</p>' +
+    '<p>Os dados deste aparelho podem estar desatualizados.' + (n ? ' <b>' + n + ' ' + (n>1 ? 'itens aguardam' : 'item aguarda') + ' envio.</b>' : '') + '</p>' +
+    '<p class="sa-u">Última sincronização: <b>' + (S.lastSync ? dataBR(S.lastSync) : 'nunca') + '</b></p>' +
+    '<div class="sa-b"><button type="button" class="sa-n" id="saSair">Continuar sem sincronizar</button><button type="button" class="sa-s" id="saSync">Sincronizar agora</button></div></div>';
+  document.body.appendChild(el);
+  document.getElementById('saSair').onclick = function(){ el.remove(); };
+  document.getElementById('saSync').onclick = function(){ el.remove(); syncComTela(true, true); };
 }
 var VER_ATUAL = null, ULT_VOLTA = 0;
 function pegaVersao(){
@@ -2711,10 +2734,7 @@ function aoVoltar(){
       return;
     }
     if (v) VER_ATUAL = VER_ATUAL || v;
-    var mostra = podeRecarregar();
-    if (mostra) splashSync(true);
-    var lim = setTimeout(function(){ splashSync(false); }, 20000);
-    carregarCatalogo().then(function(){ return sincronizar(); }).then(function(){ clearTimeout(lim); splashSync(false); });
+    syncComTela(podeRecarregar(), true);
   });
 }
 document.addEventListener('visibilitychange', aoVoltar);
