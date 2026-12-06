@@ -2669,7 +2669,6 @@ window.addEventListener('hashchange', function(){
 window.addEventListener('online', function(){ topo(); sincronizar(); });
 window.addEventListener('offline', topo);
 setInterval(function(){ if (navigator.onLine) sincronizar(); }, 90000);
-document.addEventListener('visibilitychange', function(){ if (!document.hidden && navigator.onLine) sincronizar(); });
 document.addEventListener('visibilitychange', function(){ if (document.hidden && S.dzVer){ S.dzVer = false; if (S.sess && S.perfil && rota().nome === 'desempenho') telaDesempenho(); } });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(function(){});
@@ -2679,8 +2678,47 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 Promise.all([kvGet('pedidos'), kvGet('clientes'), kvGet('fila'), carregarCatalogo(), kvGet('cfila'), kvGet('representadas'), kvGet('emails'), kvGet('transportadoras')]).then(function(r){
   S.reps = r[5] || []; S.emails = r[6] || []; S.transps = r[7] || [];
   S.pedidos = r[0] || {}; S.clientes = r[1] || []; S.fila = r[2] || []; S.cfila = r[4] || [];
-  render(); sincronizar();
+  render();
+  /* ao abrir: tela "Sincronizando · Atualizando seus dados…" (como no Suas Vendas) até a sincronia terminar */
+  if (S.sess && navigator.onLine){ splashSync(true); var lim = setTimeout(function(){ splashSync(false); }, 20000);
+    sincronizar().then(function(){ clearTimeout(lim); splashSync(false); }); }
+  else sincronizar();
+  pegaVersao().then(function(v){ VER_ATUAL = v; });
 });
+/* ---------- sincronia automática ao abrir / voltar ao programa (padrão desde 06/12/2026) ---------- */
+function splashSync(on, txt){
+  var el = document.getElementById('syncSplash');
+  if (!on){ if (el) el.remove(); return; }
+  if (!el){ el = document.createElement('div'); el.id = 'syncSplash'; document.body.appendChild(el); }
+  el.innerHTML = '<div class="ss-box"><img src="company.png" alt=""><div class="ss-ico">⟳</div><b>Sincronizando</b><span>' + esc(txt || 'Atualizando seus dados…') + '</span></div>';
+}
+var VER_ATUAL = null, ULT_VOLTA = 0;
+function pegaVersao(){
+  return fetch('sw.js', { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; })
+    .then(function(t){ var m = /VER\s*=\s*'([^']+)'/.exec(t); return m ? m[1] : null; }).catch(function(){ return null; });
+}
+function podeRecarregar(){ return !(ED && ED.sujo) && !emFormulario() && !document.querySelector('.ov'); }
+/* voltou ao programa (abriu o ícone de novo): se saiu versão nova, recarrega; senão sincroniza pedidos, clientes e catálogo (preços/estoque) */
+function aoVoltar(){
+  if (document.hidden || !navigator.onLine || !S.sess) return;
+  var agora = Date.now(); if (agora - ULT_VOLTA < 15000) return; ULT_VOLTA = agora;
+  pegaVersao().then(function(v){
+    if (v && VER_ATUAL && v !== VER_ATUAL && podeRecarregar()){
+      splashSync(true, 'Programa atualizado. Carregando a versão nova…');
+      var fim = function(){ location.reload(); };
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(rg){ return rg && rg.update(); }).then(fim, fim);
+      else fim();
+      return;
+    }
+    if (v) VER_ATUAL = VER_ATUAL || v;
+    var mostra = podeRecarregar();
+    if (mostra) splashSync(true);
+    var lim = setTimeout(function(){ splashSync(false); }, 20000);
+    carregarCatalogo().then(function(){ return sincronizar(); }).then(function(){ clearTimeout(lim); splashSync(false); });
+  });
+}
+document.addEventListener('visibilitychange', aoVoltar);
+window.addEventListener('pageshow', function(e){ if (e.persisted) aoVoltar(); });
 window.__cv = S;
 /* olho da senha: mostra enquanto o botão estiver pressionado */
 (function(){
