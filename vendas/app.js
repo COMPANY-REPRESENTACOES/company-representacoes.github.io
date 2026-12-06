@@ -1328,7 +1328,7 @@ function telaClientes(arg){
         '<div class="muted" style="font-size:13px">' + esc([fmtDoc(c.doc), [c.cidade, c.uf].filter(Boolean).join('/'), c.telefone].filter(Boolean).join(' · ')) + '</div>' +
         '<div class="muted" style="font-size:12.5px">Última compra: ' + (cp.ult ? dataCurta(cp.ult) : '—') + '</div>' +
         (c._erro ? '<div class="note bad" style="margin:6px 0 0">' + esc(c._erro) + '</div>' : '') + '</div>' +
-        '<div class="acts-del"><div class="row" style="gap:6px"><a class="btn sm" href="#cliente/' + c.id + '">✏️ Editar</a><button class="btn sm" data-ver="' + esc(c.nome) + '">' + cp.n + ' pedido(s)</button><a class="btn sm pri" href="#novo/' + c.id + '">Novo pedido</a></div><button type="button" class="btn sm x-del" data-cdel="' + esc(c.id) + '">🗑 Excluir</button></div></div></div>';
+        '<div class="acts-del"><div class="row" style="gap:6px"><a class="btn sm pri" href="#novo/' + c.id + '">Novo pedido</a><a class="btn sm" href="#cliente/' + c.id + '">✏️ Editar</a><button class="btn sm" data-ver="' + esc(c.nome) + '">' + cp.n + ' pedido(s)</button></div><button type="button" class="btn sm x-del" data-cdel="' + esc(c.id) + '">🗑 Excluir</button></div></div></div>';
     }).join('') : '<div class="card empty">' + (S.clientes.length ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda.') + '</div>') + '</div>');
   var qi = document.getElementById('qCli'), tq = null;
   qi.oninput = function(){ var v = this.value; clearTimeout(tq); tq = setTimeout(function(){
