@@ -422,6 +422,14 @@ mark{background:rgba(242,193,78,.55);color:inherit;border-radius:3px;padding:0 1
 #syncAviso .sa-s{background:#1c1c1e;color:#f2c14e;border:1.5px solid #d99a2b}
 .tr-acts{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
 .tr-acts .btn{white-space:nowrap;justify-content:center;text-align:center}
+.rep-card .rep-top{flex-wrap:nowrap;align-items:center;gap:12px}
+.rep-card .rep-info{min-width:0;overflow-wrap:anywhere}
+.rep-card .rep-info .badge{display:inline-block;margin:4px 4px 0 0;white-space:nowrap}
+.rep-card .rep-info .muted{margin-top:4px}
+.rep-card .rep-logo-mini{flex-shrink:0}
+.rep-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.rep-acts .btn{justify-content:center;text-align:center;white-space:nowrap;width:100%;margin:0}
+@media (max-width:560px){.rep-acts{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -429,6 +437,6 @@ mark{background:rgba(242,193,78,.55);color:inherit;border-radius:3px;padding:0 1
 <div id="app"></div>
 <script src="config.js"></script>
 <script src="pdflib.js"></script>
-<script src="app.js?v=20261206d"></script>
+<script src="app.js?v=20261206e"></script>
 </body>
 </html>
