@@ -919,8 +919,8 @@ function telaEditor(){
       '<div><label class="lb">Transportadora</label><input class="in" data-c="carrier" list="trL" autocomplete="off" placeholder="Digite para buscar" value="' + esc(c.carrier) + '">' + trDatalist() + '</div>' +
       '<div><label class="lb">Prazo de pagamento</label>' + prazoCampo(p, travado) + '</div>' +
     '</div><label class="lb">Observação</label><textarea class="in" id="eObs" rows="2">' + esc(p.obs) + '</textarea></div>' +
-    '<div class="row" style="margin-top:16px"><h2 class="grow" style="margin:0">Itens (' + p.itens.length + ')</h2>' + (travado || ED.novo ? '' : (ED.editItens ? '<button class="btn sm" id="eEdIt">🔒 Travar itens</button>' : '<button class="btn sm edit-it" id="eEdIt">✎ Editar itens</button>')) + (itTrav ? '' : '<button class="btn sm pri" id="eAdd">+ Adicionar produto</button>') + '</div>' +
-    (!travado && itTrav ? '<div class="muted" style="font-size:12.5px;margin-top:4px">Itens travados para evitar alteração por engano. Toque em ✎ Editar itens para adicionar, remover ou mudar quantidade e preço.</div>' : '') +
+    '<div class="row" style="margin-top:16px"><h2 class="grow" style="margin:0">Itens (' + p.itens.length + ')</h2>' + (travado || ED.novo ? '' : (ED.editItens ? '<button class="btn sm" id="eEdIt">🔒 Travar itens</button>' : '<button class="btn sm edit-it" id="eEdIt">✏️ Editar itens</button>')) + (itTrav ? '' : '<button class="btn sm pri" id="eAdd">+ Adicionar produto</button>') + '</div>' +
+    (!travado && itTrav ? '<div class="muted" style="font-size:12.5px;margin-top:4px">Itens travados para evitar alteração por engano. Toque em ✏️ Editar itens para adicionar, remover ou mudar quantidade e preço.</div>' : '') +
     '<div class="card" style="margin-top:8px"><div class="pad" id="eItens">' + (p.itens.length ? p.itens.map(function(it, i){ return linhaItem(p, it, i, itTrav); }).join('') : '<div class="empty">Nenhum item. Toque em “Adicionar produto”.</div>') + '</div>' +
       '<div class="totbar"><span>Total</span><span id="eTot">' + fmt(totalItens(p.itens)) + '</span></div><div id="eParc">' + parcelasBox(p) + '</div><div id="eRegra">' + regraBox(p) + '</div></div>' +
     (orig && !ED.novo ? '<div class="row" style="margin-top:12px"><button class="btn sm" id="eOrig">Ver o que o cliente enviou' + (r2(orig.total) !== totalItens(p.itens) ? ' (total original ' + fmt(orig.total) + ')' : '') + '</button>' +
@@ -1328,7 +1328,7 @@ function telaClientes(arg){
         '<div class="muted" style="font-size:13px">' + esc([fmtDoc(c.doc), [c.cidade, c.uf].filter(Boolean).join('/'), c.telefone].filter(Boolean).join(' · ')) + '</div>' +
         '<div class="muted" style="font-size:12.5px">Última compra: ' + (cp.ult ? dataCurta(cp.ult) : '—') + '</div>' +
         (c._erro ? '<div class="note bad" style="margin:6px 0 0">' + esc(c._erro) + '</div>' : '') + '</div>' +
-        '<div class="row" style="gap:6px"><a class="btn sm" href="#cliente/' + c.id + '">Editar</a><button type="button" class="btn sm btn-del" data-cdel="' + esc(c.id) + '">🗑 Excluir</button><button class="btn sm" data-ver="' + esc(c.nome) + '">' + cp.n + ' pedido(s)</button><a class="btn sm pri" href="#novo/' + c.id + '">Novo pedido</a></div></div></div>';
+        '<div class="row" style="gap:6px"><a class="btn sm" href="#cliente/' + c.id + '">✏️ Editar</a><button type="button" class="btn sm btn-del" data-cdel="' + esc(c.id) + '">🗑 Excluir</button><button class="btn sm" data-ver="' + esc(c.nome) + '">' + cp.n + ' pedido(s)</button><a class="btn sm pri" href="#novo/' + c.id + '">Novo pedido</a></div></div></div>';
     }).join('') : '<div class="card empty">' + (S.clientes.length ? 'Nenhum cliente encontrado.' : 'Nenhum cliente ainda.') + '</div>') + '</div>');
   var qi = document.getElementById('qCli'), tq = null;
   qi.oninput = function(){ var v = this.value; clearTimeout(tq); tq = setTimeout(function(){
@@ -1629,7 +1629,7 @@ function telaCliente(arg){
   var matriz = c.matriz_id ? S.clientes.find(function(x){ return x.id === c.matriz_id; }) : null;
   function f(lb, req, campo){ return '<div class="fr"><label class="lb" for="cf_' + campo + '">' + lb + (req ? ' <span class="req">*</span>' : '') + '</label><div class="fv">'; }
   function inp(campo, extra, cls){ return '<input class="in ' + (cls||'') + '" id="cf_' + campo + '" data-f="' + campo + '" value="' + esc(campo === 'doc' ? fmtDoc(c[campo]) : campo === 'cep' ? fmtCep(c[campo]) : c[campo]) + '"' + (extra||'') + '>'; }
-  var html = '<div class="row"><a class="btn sm" href="#clientes">← Clientes</a><h1 style="margin:4px 0">' + (novo ? 'Novo cliente' : 'Editar cliente') + '</h1></div>' +
+  var html = '<div class="row"><a class="btn sm" href="#clientes">← Clientes</a><h1 style="margin:4px 0">' + (novo ? 'Novo cliente' : '✏️ Editar cliente') + '</h1></div>' +
     '<div class="card pad cform">' +
     '<h2 class="sec">Informações sobre o Cliente</h2>' +
     f('Razão Social', true, 'nome') + inp('nome', ' maxlength="150"') + '</div></div>' +
@@ -2154,7 +2154,7 @@ function excluirTransp(t, depois){
 function editarTransp(t){
   var novo = !t; t = t || { nome: '', telefone: '', telefone2: '', cidade: '', uf: '' };
   var cidades = Object.keys((S.transps || []).concat(S.clientes || []).reduce(function(o, x){ if (x.cidade) o[String(x.cidade).trim()] = 1; return o; }, {})).sort();
-  var html = '<a class="btn sm" href="#transportadoras">← Transportadoras</a><h1 style="margin:12px 0 10px">' + (novo ? 'Nova transportadora' : esc(t.nome)) + '</h1>' +
+  var html = '<a class="btn sm" href="#transportadoras">← Transportadoras</a><h1 style="margin:12px 0 10px">' + (novo ? 'Nova transportadora' : '✏️ Editar · ' + esc(t.nome)) + '</h1>' +
     '<div class="card" style="padding:16px"><div class="grid2">' +
       '<div style="grid-column:1/-1"><label class="lb">Nome *</label><input class="in" id="tNome" value="' + esc(t.nome) + '"></div>' +
       '<div><label class="lb">Telefone</label><input class="in" id="tTel" type="tel" inputmode="tel" value="' + esc(t.telefone) + '"></div>' +
@@ -2484,7 +2484,7 @@ function telaRepresentadas(){
       return '<div class="card pad rep-card"><div class="row rep-top">' + (d.logo && d.logo.url ? '<img class="rep-logo-mini" src="' + esc(d.logo.url) + '" alt="">' : '') + '<div class="grow rep-info"><b>' + esc(r.nome) + '</b>' + (temOf ? ' <span class="badge" style="background:#f2c14e;color:#1c1c1e">oferta do mês</span>' : '') +
         (function(){ var t = REP_ANEXOS.reduce(function(s, c){ return s + (an[c[0]] || []).length; }, 0); return t ? ' <span class="badge">📎 ' + t + ' anexo' + (t > 1 ? 's' : '') + '</span>' : ''; })() +
         '<div class="muted" style="font-size:13px">' + esc([d.cnpj ? fmtDoc(d.cnpj) : '', d.telefone, d.email_pedidos].filter(Boolean).join(' · ') || 'Dados ainda não preenchidos') + '</div></div>' +
-        '</div><div class="rep-acts">' + (grupo(r.id) ? '<a class="btn sm" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn sm pri" href="#representada/' + esc(r.id) + '">Abrir</a><a class="btn sm" href="#representada/' + esc(r.id) + '/editar">Editar</a><button type="button" class="btn sm bad" data-repdel="' + esc(r.id) + '">🗑 Excluir</button></div></div>';
+        '</div><div class="rep-acts">' + (grupo(r.id) ? '<a class="btn sm" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn sm pri" href="#representada/' + esc(r.id) + '">Abrir</a><a class="btn sm" href="#representada/' + esc(r.id) + '/editar">✏️ Editar</a><button type="button" class="btn sm bad" data-repdel="' + esc(r.id) + '">🗑 Excluir</button></div></div>';
     }).join('') + '</div>');
   $app.querySelectorAll('[data-repdel]').forEach(function(b){ b.onclick = function(){ excluirRep(b.dataset.repdel); }; });
 }
@@ -2496,7 +2496,7 @@ function telaRepresentada(arg){
   if (!r){ casca('<div class="card empty">Representada não encontrada. <a href="#representadas">Voltar</a></div>'); return; }
   if (editar) return editarRep(r, nova);
   var d = r.dados || {}, an = anexosRep(d);
-  var html = '<div class="row"><a class="btn sm" href="#representadas">← Representadas</a><h1 style="margin:4px 0" class="grow">' + esc(r.nome) + '</h1>' + (grupo(r.id) ? '<a class="btn" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn pri" href="#representada/' + esc(r.id) + '/editar">Editar</a></div>' +
+  var html = '<div class="row"><a class="btn sm" href="#representadas">← Representadas</a><h1 style="margin:4px 0" class="grow">' + esc(r.nome) + '</h1>' + (grupo(r.id) ? '<a class="btn" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn pri" href="#representada/' + esc(r.id) + '/editar">✏️ Editar</a></div>' +
     (d.logo && d.logo.url ? '<div class="card pad" style="margin-top:10px;text-align:center"><img class="rep-logo-big" src="' + esc(d.logo.url) + '" alt="Logomarca ' + esc(r.nome) + '" data-zoom="' + esc(d.logo.url) + '" data-leg="' + esc(r.nome) + '"></div>' : '') +
     '<div class="card pad cform" style="margin-top:10px"><h2 class="sec">⭐ Oferta do mês</h2>' +
       (d.oferta_texto || (an.oferta && an.oferta.length) ? txtBloco(d.oferta_texto) + arquivosHtml(an.oferta) : '<span class="muted">Nenhuma oferta cadastrada. Toque em Editar e use o botão Anexar oferta do mês (foto ou PDF).</span>') + '</div>' +
@@ -2533,7 +2533,7 @@ function editarRep(r, nova){
     REP_ANEXOS.map(function(c){ return '<div class="rep-grp" id="rG_' + c[0] + '"><div class="rep-gt">' + c[1] + ' <span class="rep-n" id="rN2_' + c[0] + '">0</span></div><div id="rArqs_' + c[0] + '"></div></div>'; }).join('');
   function f(lb, inner){ return '<div class="fr"><label class="lb">' + lb + '</label><div class="fv">' + inner + '</div></div>'; }
   function inp(id, v, extra){ return '<input class="in" id="' + id + '" value="' + esc(v) + '"' + (extra||'') + '>'; }
-  var html = '<div class="row"><a class="btn sm" href="' + (nova ? '#representadas' : '#representada/' + esc(r.id)) + '">← Voltar</a><h1 style="margin:4px 0">' + (nova ? 'Nova representada' : 'Editar · ' + esc(r.nome)) + '</h1></div>' +
+  var html = '<div class="row"><a class="btn sm" href="' + (nova ? '#representadas' : '#representada/' + esc(r.id)) + '">← Voltar</a><h1 style="margin:4px 0">' + (nova ? 'Nova representada' : '✏️ Editar · ' + esc(r.nome)) + '</h1></div>' +
     '<div class="card pad cform" style="margin-top:10px">' +
     '<h2 class="sec">Logomarca</h2>' +
     f('Logomarca', '<div id="rLogoBox"></div><input type="file" id="rLogoUp" accept="image/*" hidden>' +
