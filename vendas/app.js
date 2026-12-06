@@ -1203,7 +1203,7 @@ function telaNovo(arg){
   var html = '<h1>Novo pedido</h1><div class="card pad">' +
     '<label class="lb">Cliente</label><input class="in" id="nCli" placeholder="Razão social, fantasia, CNPJ, código, cidade ou iniciais (ex.: cim)" value="' + esc(pre ? pre.nome : '') + '">' +
     '<div id="nCliCard"></div>' +
-    '<label class="lb">Representada</label><select class="in" id="nG"><option value="">Selecione</option>' + S.cat.grupos.slice().sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR'); }).map(function(g){ return '<option value="' + g.id + '">' + esc(g.nome) + '</option>'; }).join('') + '</select>' +
+    '<label class="lb">Representada</label><select class="in" id="nG"><option value="">Selecione</option>' + S.cat.grupos.filter(function(g){ return !repExcluida(g.id); }).sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR'); }).map(function(g){ return '<option value="' + g.id + '">' + esc(g.nome) + '</option>'; }).join('') + '</select>' +
     '<label class="lb">Política de preço</label><select class="in" id="nPol"></select>' +
     (vend.length > 1 ? '<label class="lb">Vendedor</label><select class="in" id="nVend">' + vend.map(function(k){ return '<option value="' + k + '">' + esc(CFG.vendedores[k]) + '</option>'; }).join('') + '</select>' : '') +
     '<button class="btn pri" style="margin-top:14px;width:100%" id="nGo">Continuar → escolher produtos</button></div>';
@@ -2053,7 +2053,7 @@ function telaProdutos(arg){
   if (arg && grupo(decodeURIComponent(arg))){ var gid0 = decodeURIComponent(arg); if (!S.fPr || S.fPr.grupo !== gid0) S.fPr = { grupo: gid0, pol: '', marca: '', cat: '', sub: '', q: '', so: false }; S.fPrDe = gid0; }
   else if (!arg) S.fPrDe = '';
   if (!S.cat || !S.cat.grupos || !S.cat.grupos.length){ casca('<h1>Produtos</h1><div class="card empty">O catálogo ainda não foi carregado neste aparelho. Conecte à internet e abra de novo.</div>'); return; }
-  var grs = S.cat.grupos.slice().sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt'); });
+  var grs = S.cat.grupos.filter(function(g){ return !repExcluida(g.id); }).sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt'); });
   var st = S.fPr = S.fPr || { grupo: grs[0].id, pol: '', marca: '', cat: '', sub: '', q: '', so: false };
   var g = grupo(st.grupo) || grs[0]; st.grupo = g.id;
   if (!g.politicas.some(function(x){ return x.id === st.pol; })) st.pol = g.politicas[0].id;
@@ -2412,7 +2412,28 @@ function listaReps(){
   var m = {};
   (S.cat ? S.cat.grupos : []).forEach(function(g){ m[g.id] = { id: g.id, nome: g.nome, dados: {} }; });
   (S.reps || []).forEach(function(r){ m[r.id] = Object.assign({}, m[r.id] || {}, r, { dados: r.dados || {} }); });
-  return Object.keys(m).map(function(k){ return m[k]; }).sort(function(a,b){ return String(a.nome).localeCompare(String(b.nome),'pt-BR'); });
+  return Object.keys(m).map(function(k){ return m[k]; }).filter(function(r){ return !(r.dados && r.dados.excluida); }).sort(function(a,b){ return String(a.nome).localeCompare(String(b.nome),'pt-BR'); });
+}
+/* ---------- excluir representada: só o Guirra pode (padrão desde 06/12/2026) ---------- */
+var REP_DONO = 'marcos.guirra@gmail.com';
+function souDono(){ return !!(S.sess && S.sess.user && String(S.sess.user.email || '').toLowerCase() === REP_DONO); }
+function repExcluida(gid){ return (S.reps || []).some(function(x){ return x.id === gid && x.dados && x.dados.excluida; }); }
+function naoPermitido(msg){
+  var m = modal('🚫 Não permitido', '<p style="font-size:15px;margin:4px 0 10px">' + esc(msg) + '</p><p class="muted" style="font-size:13.5px">Somente o Guirra pode excluir representadas. Se precisar, fale com ele.</p>' +
+    '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" id="npOk">Entendi</button></div>');
+  document.getElementById('npOk').onclick = function(){ m.ov.remove(); document.body.style.overflow = ''; };
+}
+function excluirRep(id){
+  var r = acharRep(id); if (!r) return;
+  if (!souDono()){ naoPermitido('Você não tem permissão para excluir a representada ' + r.nome + '.'); return; }
+  if (!navigator.onLine){ toast('Sem internet: para excluir a representada, conecte-se à internet.'); return; }
+  if (!confirm('Tem certeza que deseja excluir a representada ' + r.nome + '?\n\nEla sai da lista de representadas, do Novo pedido e de Produtos. Os pedidos já feitos dela continuam no sistema.')) return;
+  var d = JSON.parse(JSON.stringify(r.dados || {})); d.excluida = true; d.excluida_em = new Date().toISOString(); d.excluida_por = S.perfil ? S.perfil.nome : REP_DONO;
+  var row = { id: r.id, nome: r.nome, dados: d, atualizado_em: new Date().toISOString(), atualizado_por: S.perfil ? S.perfil.nome : null };
+  api('representadas', { method:'POST', body: row, prefer:'resolution=merge-duplicates,return=minimal' }).then(function(){
+    S.reps = (S.reps || []).filter(function(x){ return x.id !== r.id; }); S.reps.push(row); kvSet('representadas', S.reps);
+    toast('Representada excluída.'); if (location.hash === '#representadas') telaRepresentadas(); else location.hash = '#representadas';
+  }, function(e){ toast('Não foi possível excluir: ' + String(e.message || e).slice(0,150), 6000); });
 }
 /* logomarca da representada: guardada como JPEG (data URL) dentro do cadastro → funciona offline no app e no PDF */
 /* logomarca padrão (usada quando o cadastro da representada ainda não tem logo) */
@@ -2463,8 +2484,9 @@ function telaRepresentadas(){
       return '<div class="card pad"><div class="row">' + (d.logo && d.logo.url ? '<img class="rep-logo-mini" src="' + esc(d.logo.url) + '" alt="">' : '') + '<div class="grow"><b>' + esc(r.nome) + '</b>' + (temOf ? ' <span class="badge" style="background:#f2c14e;color:#1c1c1e">oferta do mês</span>' : '') +
         (function(){ var t = REP_ANEXOS.reduce(function(s, c){ return s + (an[c[0]] || []).length; }, 0); return t ? ' <span class="badge">📎 ' + t + ' anexo' + (t > 1 ? 's' : '') + '</span>' : ''; })() +
         '<div class="muted" style="font-size:13px">' + esc([d.cnpj ? fmtDoc(d.cnpj) : '', d.telefone, d.email_pedidos].filter(Boolean).join(' · ') || 'Dados ainda não preenchidos') + '</div></div>' +
-        '<div class="row" style="gap:6px">' + (grupo(r.id) ? '<a class="btn sm" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn sm pri" href="#representada/' + esc(r.id) + '">Abrir</a><a class="btn sm" href="#representada/' + esc(r.id) + '/editar">Editar</a></div></div></div>';
+        '<div class="row" style="gap:6px">' + (grupo(r.id) ? '<a class="btn sm" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn sm pri" href="#representada/' + esc(r.id) + '">Abrir</a><a class="btn sm" href="#representada/' + esc(r.id) + '/editar">Editar</a><button type="button" class="btn sm bad" data-repdel="' + esc(r.id) + '">🗑 Excluir</button></div></div></div>';
     }).join('') + '</div>');
+  $app.querySelectorAll('[data-repdel]').forEach(function(b){ b.onclick = function(){ excluirRep(b.dataset.repdel); }; });
 }
 
 function telaRepresentada(arg){
@@ -2532,7 +2554,7 @@ function editarRep(r, nova){
     '<h2 class="sec">Observações</h2>' +
     '<textarea class="in" rows="5" id="rObs" placeholder="Qualquer anotação">' + esc(d.obs) + '</textarea>' +
     '</div>';
-  casca(html, '<a class="btn" href="' + (nova ? '#representadas' : '#representada/' + esc(r.id)) + '">Cancelar</a><button class="btn pri" id="rSalvar">' + (nova ? 'Cadastrar representada' : 'Salvar alterações') + '</button>');
+  casca(html, (nova ? '' : '<button type="button" class="btn bad" id="rDel">🗑 Excluir</button>') + '<a class="btn" href="' + (nova ? '#representadas' : '#representada/' + esc(r.id)) + '">Cancelar</a><button class="btn pri" id="rSalvar">' + (nova ? 'Cadastrar representada' : 'Salvar alterações') + '</button>');
   var el = function(id){ return document.getElementById(id); };
   function desenhaArqs(cat){ var w = el('rArqs_' + cat), n = d.anexos[cat].length; w.innerHTML = arquivosHtml(d.anexos[cat], true); ligarZoomArqs(w);
     el('rN_' + cat).textContent = n; el('rN2_' + cat).textContent = n; el('rN_' + cat).classList.toggle('on', n > 0); el('rG_' + cat).hidden = !n;
@@ -2607,6 +2629,7 @@ function editarRep(r, nova){
     };
   }
   $app.querySelectorAll('[data-lk]').forEach(function(b){ b.onclick = function(){ abrirLink(b.dataset.lk); }; });
+  if (el('rDel')) el('rDel').onclick = function(){ excluirRep(r.id); };
   el('rSalvar').onclick = function(){
     var nome = el('rNome').value.trim();
     if (!nome){ toast('Informe o nome da representada.'); el('rNome').focus(); return; }
