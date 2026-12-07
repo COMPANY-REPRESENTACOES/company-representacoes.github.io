@@ -2225,7 +2225,7 @@
       text(String(e.qty), cQtd, y + 14, 10, true, null, 'center');
       var inf = pxInfo(e); totalTab += e.qty * (inf.tab || e.unit);
       text(fmtN(inf.tab || e.unit), cTab, y + 14, 8.5, false, [0.42,0.42,0.45], 'right');
-      wrapText(inf.label, 7.5, true, 56).forEach(function(l, li){ text(l, cPct, y + 14 + li*9.5, 7.5, true, ACC, 'right'); });
+      wrapText(inf.label === '—' ? '' : inf.label, 7.5, true, 56).forEach(function(l, li){ text(l, cPct, y + 14 + li*9.5, 7.5, true, ACC, 'right'); });
       text(fmtN(e.unit), cUnit, y + 14, 8.5, false, null, 'right');
       text(fmtN(lineTotal), cTot - 4, y + 14, 9, true, null, 'right');
       y += rowH;

@@ -2151,7 +2151,7 @@
       var codArr = pdfWrap(e.it.cod, true, 7.5, cols[2].w - 2*PAD);
 
       var inf = pxInfo(e), tab = inf.tab || 0;
-      var labArr = pdfWrap(inf.label, true, 7.2, cols[6].w - 2*PAD);
+      var labArr = pdfWrap(inf.label === '—' ? '' : inf.label, true, 7.2, cols[6].w - 2*PAD);
       var rowH = Math.max(ROWMIN, Math.max(lines.length, codArr.length, labArr.length) * LH + 12);
       if (y + rowH > BOTTOM) newPage();
       if (idx % 2 === 1) doc.rect(M, y, CW, rowH, SOFT);
