@@ -406,7 +406,80 @@ function venceL6(c){
   }); }); });
   return c;
 }
-function grupo(gid){ return S.cat && S.cat.grupos.find(function(g){ return g.id === gid; }); }
+function grupo(gid){ aplicarEdits(); return S.cat && S.cat.grupos.find(function(g){ return g.id === gid; }); }
+/* ---------- edição de produtos (padrão desde 06/12/2026, todas as representadas) ----------
+   As alterações ficam no cadastro da representada (dados.prodEdit, por chave do item) e valem em Produtos e no Novo pedido. */
+function aplicarEdits(){
+  if (!S.cat || !S.cat.grupos) return;
+  if (S._edCat === S.cat && S._edReps === S.reps && S._edN === S._edVer) return;
+  S._edCat = S.cat; S._edReps = S.reps; S._edN = S._edVer;
+  (S.reps || []).forEach(function(r){
+    var pe = r.dados && r.dados.prodEdit; if (!pe) return;
+    var g = S.cat.grupos.find(function(x){ return x.id === r.id; }); if (!g) return;
+    g.marcas.forEach(function(m){ m.itens.forEach(function(it){
+      var e = pe[it.k]; if (!e) return;
+      if (!it._orig) it._orig = { cod: it.cod, desc: it.desc, cat: it.cat, p: Object.assign({}, it.p), o: Object.assign({}, it.o || {}), av: Object.assign({}, it.av) };
+      if (e.cod) it.cod = e.cod; if (e.desc) it.desc = e.desc; if (e.cat) it.cat = e.cat;
+      if (e.p) Object.keys(e.p).forEach(function(k){ if (e.p[k] != null) it.p[k] = e.p[k]; });
+      if (e.o) Object.keys(e.o).forEach(function(k){ if (e.o[k] != null){ it.o = it.o || {}; it.o[k] = e.o[k]; } });
+      if (e.av) Object.keys(e.av).forEach(function(k){ it.av[k] = !!e.av[k]; });
+      it.editado = true;
+    }); });
+  });
+}
+function numIn(v){ v = String(v || '').trim().replace(/[^0-9,.-]/g, ''); if (!v) return null; if (v.indexOf(',') > -1) v = v.replace(/\./g, '').replace(',', '.'); var n = parseFloat(v); return isNaN(n) ? null : Math.round(n * 100) / 100; }
+function editarProduto(gid, k){
+  var g = grupo(gid); if (!g) return;
+  var it = null; g.marcas.forEach(function(m){ var x = m.itens.find(function(i){ return i.k === k; }); if (x) it = x; });
+  if (!it) return;
+  var r = acharRep(gid) || { id: gid, nome: g.nome, dados: {} };
+  var cats = {}; g.marcas.forEach(function(m){ m.itens.forEach(function(i){ if (i.cat) cats[i.cat] = 1; }); });
+  var nb = function(n){ return n == null ? '' : String(n.toFixed ? n.toFixed(2) : n).replace('.', ','); };
+  var pols = g.politicas.map(function(pl){
+    return '<div class="card pad" style="margin:8px 0;padding:10px 12px"><b style="font-size:13.5px">' + (g.politicas.length > 1 ? 'Política ' + esc(pl.nome) : 'Preço') + '</b>' +
+      '<div class="row" style="gap:10px;margin-top:6px;align-items:flex-end">' +
+      '<label style="flex:1;min-width:120px"><span class="lb">Preço final (R$)</span><input class="in" inputmode="decimal" data-ep="' + esc(pl.id) + '" value="' + nb(it.p[pl.id]) + '"></label>' +
+      '<label style="flex:1;min-width:120px"><span class="lb">Preço de tabela (R$)</span><input class="in" inputmode="decimal" data-eo="' + esc(pl.id) + '" value="' + nb(it.o && it.o[pl.id]) + '"></label>' +
+      '<label style="display:flex;gap:6px;align-items:center;padding-bottom:10px;white-space:nowrap"><input type="checkbox" data-ea="' + esc(pl.id) + '"' + (it.av[pl.id] ? ' checked' : '') + '> Disponível</label>' +
+      '</div></div>';
+  }).join('');
+  var m = modal('✏️ Editar produto',
+    '<div class="row" style="gap:12px;align-items:center;margin-bottom:8px"><img src="' + esc(it.img || 'company.png') + '" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:8px;background:#fff"><div class="muted" style="font-size:12.5px">' + esc(g.nome) + (it.editado ? ' · já editado no programa' : '') + '</div></div>' +
+    '<label><span class="lb">Código</span><input class="in" id="epCod" value="' + esc(it.cod) + '"></label>' +
+    '<label><span class="lb">Descrição</span><textarea class="in" id="epDesc" rows="3">' + esc(it.desc) + '</textarea></label>' +
+    '<label><span class="lb">Categoria</span><input class="in" id="epCat" list="epCats" value="' + esc(it.cat || '') + '"><datalist id="epCats">' + Object.keys(cats).map(function(c){ return '<option value="' + esc(c) + '">'; }).join('') + '</datalist></label>' +
+    pols +
+    '<div class="muted" style="font-size:12px;margin:6px 2px 10px">A alteração vale no programa de vendas (Produtos e Novo pedido) para todos os usuários. O Pedido Express (site) não muda.</div>' +
+    '<div class="row" style="justify-content:flex-end;gap:8px">' + (it.editado ? '<button class="btn" id="epUndo" style="margin-right:auto">↺ Voltar ao original</button>' : '') + '<button class="btn pri" id="epOk">Salvar</button></div>');
+  var salvar = function(e){
+    if (!navigator.onLine){ toast('Sem internet: para editar o produto, conecte-se à internet.'); return; }
+    var d = JSON.parse(JSON.stringify(r.dados || {})); d.prodEdit = d.prodEdit || {};
+    if (e) d.prodEdit[k] = e; else delete d.prodEdit[k];
+    var row = { id: r.id, nome: r.nome, dados: d, atualizado_em: new Date().toISOString(), atualizado_por: S.perfil ? S.perfil.nome : null };
+    var bt = document.getElementById('epOk'); if (bt){ bt.disabled = true; bt.textContent = 'Salvando…'; }
+    api('representadas', { method:'POST', body: row, prefer:'resolution=merge-duplicates,return=minimal' }).then(function(){
+      S.reps = (S.reps || []).filter(function(x){ return x.id !== r.id; }); S.reps.push(row); kvSet('representadas', S.reps);
+      if (!e && it._orig){ it.cod = it._orig.cod; it.desc = it._orig.desc; it.cat = it._orig.cat; it.p = it._orig.p; it.o = it._orig.o; it.av = it._orig.av; delete it._orig; delete it.editado; }
+      S._edVer = (S._edVer || 0) + 1; aplicarEdits();
+      m.ov.remove(); document.body.style.overflow = '';
+      toast(e ? 'Produto atualizado.' : 'Produto voltou ao original.');
+      if (/^#produtos/.test(location.hash)) telaProdutos(); else render();
+    }, function(er){ if (bt){ bt.disabled = false; bt.textContent = 'Salvar'; } toast('Não foi possível salvar: ' + String(er.message || er).slice(0,150), 6000); });
+  };
+  document.getElementById('epOk').onclick = function(){
+    var cod = document.getElementById('epCod').value.trim(), desc = document.getElementById('epDesc').value.trim(), cat = document.getElementById('epCat').value.trim();
+    if (!cod || !desc){ toast('Preencha código e descrição.'); return; }
+    var e = { cod: cod, desc: desc, cat: cat || it.cat, p: {}, o: {}, av: {} }, ok = true;
+    g.politicas.forEach(function(pl){
+      var pv = numIn(m.body.querySelector('[data-ep="' + pl.id + '"]').value), ov = numIn(m.body.querySelector('[data-eo="' + pl.id + '"]').value);
+      if (pv == null){ ok = false; return; }
+      var o0 = it.o && it.o[pl.id], p0 = it.p[pl.id]; if (ov == null || ov < pv || (o0 != null && Math.abs(o0 - p0) < 0.005 && Math.abs(ov - o0) < 0.005)) ov = pv; e.p[pl.id] = pv; e.o[pl.id] = ov; e.av[pl.id] = m.body.querySelector('[data-ea="' + pl.id + '"]').checked;
+    });
+    if (!ok){ toast('Informe o preço final.'); return; }
+    salvar(e);
+  };
+  var u = document.getElementById('epUndo'); if (u) u.onclick = function(){ if (confirm('Voltar este produto aos dados originais do catálogo?')) salvar(null); };
+}
 function politicaNome(gid, pid){ var g = grupo(gid); var p = g && g.politicas.find(function(x){ return x.id === pid || x.nome === pid; }); return p ? p.nome : pid; }
 function politicaId(gid, nome){ var g = grupo(gid); var p = g && g.politicas.find(function(x){ return x.id === nome || x.nome === nome; }); return p ? p.id : null; }
 function acharItem(gid, cod){
@@ -2082,6 +2155,7 @@ function telaProdutos(arg){
       (tiers ? '<div class="pr-tiers">' + tiers.map(function(t){ return '<span>' + esc(t.label) + ' <b>' + fmt(t.unit) + '</b></span>'; }).join('') + '</div>'
         : '<div class="pr-val">' + precoComTabela(g.id, pid, it) + '</div>') +
       (it.cores ? '<div class="muted" style="font-size:11.5px">Cores: ' + esc(it.cores.join(', ')) + '</div>' : '') +
+      '<div style="margin-top:6px"><button type="button" class="btn sm" data-pedit="' + esc(it.k) + '">✏️ Editar</button>' + (it.editado ? ' <span class="muted" style="font-size:11px">editado</span>' : '') + '</div>' +
       '</div></div>';
   };
   var lista = '';
@@ -2111,6 +2185,7 @@ function telaProdutos(arg){
   if ((e = document.getElementById('pS'))) e.onchange = function(){ st.sub = this.value; re(); };
   document.getElementById('pQ').oninput = function(){ st.q = this.value; var pos = this.selectionStart; re(); var x = document.getElementById('pQ'); x.focus(); x.setSelectionRange(pos, pos); };
   $app.querySelectorAll('[data-pso]').forEach(function(b){ b.onclick = function(){ st.so = b.dataset.pso === '1'; re(); }; });
+  $app.querySelectorAll('[data-pedit]').forEach(function(b){ b.onclick = function(){ editarProduto(g.id, b.dataset.pedit); }; });
 }
 
 /* ---------- transportadoras ---------- */
