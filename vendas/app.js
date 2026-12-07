@@ -2496,7 +2496,8 @@ function telaRepresentada(arg){
   if (!r){ casca('<div class="card empty">Representada não encontrada. <a href="#representadas">Voltar</a></div>'); return; }
   if (editar) return editarRep(r, nova);
   var d = r.dados || {}, an = anexosRep(d);
-  var html = '<div class="row"><a class="btn sm" href="#representadas">← Representadas</a><h1 style="margin:4px 0" class="grow">' + esc(r.nome) + '</h1>' + (grupo(r.id) ? '<a class="btn" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn pri" href="#representada/' + esc(r.id) + '/editar">✏️ Editar</a></div>' +
+  var html = '<div class="row"><a class="btn sm" href="#representadas">← Representadas</a>' + (grupo(r.id) ? '<a class="btn" href="#produtos/' + esc(r.id) + '">📦 Produtos</a>' : '') + '<a class="btn pri" href="#representada/' + esc(r.id) + '/editar">✏️ Editar</a></div>' +
+    '<h1 style="margin:12px 0 6px;overflow-wrap:anywhere;line-height:1.15">' + esc(r.nome) + '</h1>' +
     (d.logo && d.logo.url ? '<div class="card pad" style="margin-top:10px;text-align:center"><img class="rep-logo-big" src="' + esc(d.logo.url) + '" alt="Logomarca ' + esc(r.nome) + '" data-zoom="' + esc(d.logo.url) + '" data-leg="' + esc(r.nome) + '"></div>' : '') +
     '<div class="card pad cform" style="margin-top:10px"><h2 class="sec">⭐ Oferta do mês</h2>' +
       (d.oferta_texto || (an.oferta && an.oferta.length) ? txtBloco(d.oferta_texto) + arquivosHtml(an.oferta) : '<span class="muted">Nenhuma oferta cadastrada. Toque em Editar e use o botão Anexar oferta do mês (foto ou PDF).</span>') + '</div>' +
