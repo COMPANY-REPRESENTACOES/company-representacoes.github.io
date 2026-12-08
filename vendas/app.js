@@ -1984,13 +1984,24 @@ function baixarPdf(r){
   setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
 }
 function gerarEspelho(p){
-  var r = montarPdf(p), bytes = r.bytes, nome = r.nome, file = r.file;
-  if (podeCompartilhar(file)){
-    navigator.share({ files: [file], title: 'Espelho ' + p.numero, text: 'Segue o espelho do pedido ' + p.numero + ' para sua aprovação.' }).catch(function(){});
+  // "Gerar espelho PDF" só gera e baixa o PDF (não abre a lista de compartilhar / WhatsApp)
+  var r = montarPdf(p);
+  var url = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' }));
+  var appInstalado = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (!appInstalado){
+    var a = document.createElement('a'); a.href = url; a.download = r.nome; document.body.appendChild(a); a.click(); a.remove();
+  }
+  if (ehCelular() || appInstalado){
+    // no celular, deixa também os botões para baixar/abrir o PDF (caso o navegador não salve sozinho)
+    var m = modal('PDF gerado', '<p style="margin-top:0">' + (appInstalado ? 'O PDF <b>' + esc(r.nome) + '</b> está pronto.' : 'O PDF <b>' + esc(r.nome) + '</b> foi gerado e baixado.') + '</p>' +
+      '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">' +
+        '<a class="btn pri" href="' + url + '" download="' + esc(r.nome) + '">⬇ Baixar PDF</a>' +
+        '<a class="btn" href="' + url + '" target="_blank" rel="noopener">Abrir PDF</a>' +
+      '</div>' +
+      '<p class="muted" style="font-size:12.5px">Se não aparecer em Downloads, toque em <b>Abrir PDF</b> e salve pelo botão de compartilhar do navegador (Salvar em Arquivos).</p>');
+    m.onclose = function(){ setTimeout(function(){ URL.revokeObjectURL(url); }, 60000); };
   } else {
-    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-    var a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
     toast('PDF do espelho salvo em Downloads.');
   }
   if (p.status === 'recebido' || p.status === 'em_revisao'){
