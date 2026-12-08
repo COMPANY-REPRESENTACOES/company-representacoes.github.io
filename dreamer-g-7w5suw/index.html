@@ -2035,7 +2035,7 @@
       } else {
         doc.rect(bx, by, box, box, '#ffffff', LINE, 0.5);
       }
-      vlines(codArr, colX(2) + PAD, mid, { size: 7.5, bold: true });
+      vlines(codArr, colX(2) + PAD, mid, { size: 7.5, bold: true, color: '#d0121b' });
       vlines(lines, colX(3) + PAD, mid, { size: 7.8 });
       doc.text(colX(4) + cols[4].w - PAD, base, String(e.qty), { size: 8, bold: true, align: 'right' });
       if (e.unit){
@@ -2562,4 +2562,5 @@
   function init(){ liga(document.getElementById('clientDoc')); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-</script>
+</script><style id="px-code-red">/* PX-CODE-RED: códigos de produto em vermelho */.item-code,.cl-code,#pdCode,.ref-code{color:#d0121b!important;}</style>
+

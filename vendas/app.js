@@ -1057,17 +1057,17 @@ function duplicarPedido(){
 }
 function linhaItem(p, it, i, travado){
   if (isBonif(it)) return '<div class="it it-bonif" data-i="' + i + '" style="background:#f1fbf3;border-radius:12px"><img src="' + esc(imgDe(p.grupo, it.cod)) + '" alt="" loading="lazy" onerror="this.src=\'company.png\'"><div>' +
-    '<div class="cod">' + esc(it.cod) + (it.marca ? ' <span class="muted" style="font-weight:600">· ' + esc(it.marca) + '</span>' : '') + ' <span class="tag" style="background:#1a8f3c">🎁 GRÁTIS</span></div>' +
+    '<div class="cod"><span class="cod-r">' + esc(it.cod) + '</span>' + (it.marca ? ' <span class="muted" style="font-weight:600">· ' + esc(it.marca) + '</span>' : '') + ' <span class="tag" style="background:#1a8f3c">🎁 GRÁTIS</span></div>' +
     '<div class="ds">' + esc(it.desc) + ' · <b>' + esc(it.label || 'BONIFICADA') + '</b></div>' +
     '<div class="ctl"><b>' + it.qty + ' × ' + fmt(0) + '</b><span class="lt">' + fmt(0) + '</span></div>' +
     (function(){ var cb = catIt(p, it), l = cb && cb.l6; return l ? '<div class="muted" style="font-size:12px;margin-top:4px">Entra automaticamente: 1 peça a cada ' + (l.m || 5) + ' do mesmo modelo (' + esc(l.promo || 'Promoção') + ' até ' + l.ate.split('-').reverse().join('/') + ').</div>' : ''; })() + '</div></div>';
-  if (it.taxa) return '<div class="it it-taxa" data-i="' + i + '"><div class="tx-ic">🚚</div><div><div class="cod">' + esc(it.cod) + '</div><div class="ds">' + esc(it.desc) + '</div>' +
+  if (it.taxa) return '<div class="it it-taxa" data-i="' + i + '"><div class="tx-ic">🚚</div><div><div class="cod"><span class="cod-r">' + esc(it.cod) + '</span></div><div class="ds">' + esc(it.desc) + '</div>' +
     '<div class="ctl"><b>1 × ' + fmt(it.unit) + '</b><span class="lt">' + fmt(it.unit) + '</span></div><div class="muted" style="font-size:12px;margin-top:4px">Sai automaticamente quando o pedido líquido passa de ' + fmt((REGRAS[p.grupo] && REGRAS[p.grupo].taxa || {}).abaixo || 0) + '.</div></div></div>';
   var img = imgDe(p.grupo, it.cod);
   var orig = p.original && p.original.itens ? p.original.itens.find(function(o){ return o.cod === it.cod && (o.label||'') === (it.label||''); }) : null;
   var mudouP = orig && r2(orig.unit) !== r2(it.unit), mudouQ = orig && orig.qty !== it.qty;
   return '<div class="it" data-i="' + i + '"><img src="' + esc(img) + '" alt="" loading="lazy" onerror="this.src=\'company.png\'"><div>' +
-    '<div class="cod">' + esc(it.cod) + (it.marca ? ' <span class="muted" style="font-weight:600">· ' + esc(it.marca) + '</span>' : '') + (!orig && p.original && !ED.novo ? ' <span class="tag" style="background:var(--accent)">incluído</span>' : '') + '</div>' +
+    '<div class="cod"><span class="cod-r">' + esc(it.cod) + '</span>' + (it.marca ? ' <span class="muted" style="font-weight:600">· ' + esc(it.marca) + '</span>' : '') + (!orig && p.original && !ED.novo ? ' <span class="tag" style="background:var(--accent)">incluído</span>' : '') + '</div>' +
     '<div class="ds">' + esc(it.desc) + (it.label ? ' · <b>' + esc(it.label) + '</b>' : '') + '</div>' +
     '<div class="ctl">' + (travado ? '<b>' + it.qty + ' × ' + fmt(it.unit) + '</b>' :
       '<div class="qty' + (mudouQ ? ' changed' : '') + '"><button type="button" data-dec>−</button><input data-q inputmode="numeric" value="' + it.qty + '"><button type="button" data-inc>+</button></div>' +
@@ -1133,7 +1133,7 @@ function verOriginal(){
   var o = ED.p.original || {}, c = o.cliente || {};
   modal('O que o cliente enviou', '<div class="kv"><span>Cliente</span><span>' + esc(c.name) + '</span><span>CNPJ/CPF</span><span>' + esc(fmtDoc(c.doc)) + '</span><span>Prazo</span><span>' + esc(o.prazo || '—') + '</span><span>Obs.</span><span>' + esc(o.obs || '—') + '</span></div>' +
     '<table class="tb" style="margin-top:12px"><tr><th>Código</th><th>Descrição</th><th class="r">Qtd</th><th class="r">Unit.</th><th class="r">Total</th></tr>' +
-    (o.itens || []).map(function(i){ return '<tr><td><b>' + esc(i.cod) + '</b></td><td>' + esc(i.desc) + (i.label ? ' · ' + esc(i.label) : '') + '</td><td class="r">' + i.qty + '</td><td class="r">' + fmt(i.unit) + '</td><td class="r">' + fmt(i.qty*i.unit) + '</td></tr>'; }).join('') +
+    (o.itens || []).map(function(i){ return '<tr><td><b class="cod-r">' + esc(i.cod) + '</b></td><td>' + esc(i.desc) + (i.label ? ' · ' + esc(i.label) : '') + '</td><td class="r">' + i.qty + '</td><td class="r">' + fmt(i.unit) + '</td><td class="r">' + fmt(i.qty*i.unit) + '</td></tr>'; }).join('') +
     '<tr><td colspan="4" class="r"><b>Total</b></td><td class="r"><b>' + fmt(o.total) + '</b></td></tr></table>');
 }
 function verHistorico(){
@@ -1182,7 +1182,7 @@ function abrirCatalogo(){
     var it = x.i, pr = it.p[pid], av = it.av[pid];
     var opts = optsDe(x);
     return '<div class="cat-it' + (av ? '' : ' unav') + '"><img src="' + esc(it.img || 'company.png') + '" loading="lazy" alt="" onerror="this.src=\'company.png\'"><div>' +
-      '<div><b>' + esc(it.cod) + '</b>' + (ULT[it.cod] ? '<span class="tag tag-ja">JÁ COMPROU</span>' : '') + (it.tag ? '<span class="tag">' + esc(it.tag) + '</span>' : '') + (av ? '' : '<span class="tag ind">INDISPONÍVEL</span>') + (q ? ' <span class="muted" style="font-size:12px">· ' + esc(x.m.nome) + '</span>' : '') + '</div>' +
+      '<div><b class="cod-r">' + esc(it.cod) + '</b>' + (ULT[it.cod] ? '<span class="tag tag-ja">JÁ COMPROU</span>' : '') + (it.tag ? '<span class="tag">' + esc(it.tag) + '</span>' : '') + (av ? '' : '<span class="tag ind">INDISPONÍVEL</span>') + (q ? ' <span class="muted" style="font-size:12px">· ' + esc(x.m.nome) + '</span>' : '') + '</div>' +
       '<div class="muted" style="font-size:13px">' + esc(it.desc) + '</div>' +
       '<div class="pr pr-val">' + precoComTabela(g.id, pid, it) + '</div>' + promoDica(g, it) + ultCompraHtml(ULT[it.cod], pr != null ? r2(pr) : null) +
       '<div class="opts" data-k="' + esc(it.k) + '" data-om="' + x.m.id + '">' + opts + '</div></div></div>';
@@ -1941,7 +1941,7 @@ function montarPdf(p, modo){
     var ft = FOTOS[imgDe(p.grupo, e.cod)];
     if (ft){ var bx = 36, sc = Math.min(bx / ft.w, bx / ft.h), iw = ft.w * sc, ih = ft.h * sc;
       doc.image(doc.addJpeg(ft.url, ft.w, ft.h), colX(1) + (cols[1].w - iw)/2, y + 4 + (bx - ih)/2, iw, ih); }
-    pdfWrap(e.cod, true, 8, cols[2].w - 2*PAD).forEach(function(l, li){ doc.text(colX(2)+PAD, b + li*10, l, { size: 8, bold: true }); });
+    pdfWrap(e.cod, true, 8, cols[2].w - 2*PAD).forEach(function(l, li){ doc.text(colX(2)+PAD, b + li*10, l, { size: 8, bold: true, color: '#d0121b' }); });
     lines.forEach(function(l, li){ doc.text(colX(3)+PAD, b + li*10.5, l, { size: 8.5 }); });
     doc.text(colX(4)+cols[4].w-PAD, b, String(e.qty), { size: 8.5, bold: true, align: 'right' });
     var pi = precoInfo(p, e); if (pi.tab){ somaTab += pi.tab*e.qty; } else { somaTab += e.unit*e.qty; }
@@ -2161,7 +2161,7 @@ function telaProdutos(arg){
     var it = x.i, pr = it.p[pid], av = it.av[pid], tiers = it.tiers && it.tiers[pid], o = it.o && it.o[pid];
     var desc = o && pr ? Math.round((1 - pr/o) * 1000)/10 : 0;
     return '<div class="card pr-card' + (av ? '' : ' unav') + '"><div class="pr-img"><img src="' + esc(it.img || 'company.png') + '" loading="lazy" alt="" onerror="this.src=\'company.png\'">' + (av ? '' : '<span class="pr-ind">INDISPONÍVEL</span>') + '</div>' +
-      '<div class="pr-b"><div class="pr-cod"><b>' + esc(it.cod) + '</b>' + (it.tag ? '<span class="tag">' + esc(it.tag) + '</span>' : '') + '</div>' +
+      '<div class="pr-b"><div class="pr-cod"><b class="cod-r">' + esc(it.cod) + '</b>' + (it.tag ? '<span class="tag">' + esc(it.tag) + '</span>' : '') + '</div>' +
       '<div class="pr-desc">' + esc(it.desc) + '</div>' + (q && g.marcas.length > 1 ? '<div class="muted" style="font-size:11.5px">' + esc(x.m.nome) + ' · ' + esc(mainCat(it)) + '</div>' : '') +
       (tiers ? '<div class="pr-tiers">' + tiers.map(function(t){ return '<span>' + esc(t.label) + ' <b>' + fmt(t.unit) + '</b></span>'; }).join('') + '</div>'
         : '<div class="pr-val">' + precoComTabela(g.id, pid, it) + '</div>') +

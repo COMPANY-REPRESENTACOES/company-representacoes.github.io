@@ -1,7 +1,8 @@
 <!doctype html><html><head><script src="/vendas/config.js"></script><script>window.EXPRESS_META={"grupo": "bap", "marca": "BAP Energy", "politica": "Tabela", "vendedor": "c"};</script><script src="/vendas/express-hook.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}  .field .req{color:#d0121b;font-weight:800;}
   .field input.invalid{border-color:#d0121b !important;box-shadow:0 0 0 3px rgba(208,18,27,.15);background:#fff6f6;}
   .req-msg{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff1f1;border:1px solid #f3b4b7;color:#a30d15;font-size:13px;font-weight:600;}
-</style></head><body>
+</style><style id="px-code-red">/* PX-CODE-RED: códigos de produto em vermelho */.item-code,.cl-code,#pdCode,.ref-code{color:#d0121b!important;}</style>
+</head><body>
 <meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <title>PEDIDO EXPRESS COMPANY ( BAP ENERGY ) Clara</title>
 <script>document.documentElement.className+=' js';</script>
@@ -1980,7 +1981,7 @@
       } else {
         doc.rect(bx, by, box, box, '#ffffff', LINE, 0.5);
       }
-      vlines(codArr, colX(2) + PAD, mid, { size: 7.5, bold: true });
+      vlines(codArr, colX(2) + PAD, mid, { size: 7.5, bold: true, color: '#d0121b' });
       vlines(lines, colX(3) + PAD, mid, { size: 7.8 });
       doc.text(colX(4) + cols[4].w - PAD, base, String(e.qty), { size: 8, bold: true, align: 'right' });
       if (e.unit){

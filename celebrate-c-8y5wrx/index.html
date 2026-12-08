@@ -1,7 +1,8 @@
 <!doctype html><html><head><script src="/vendas/config.js"></script><script>window.EXPRESS_META={"grupo": "dylan", "marca": "Dylan Celebrate", "politica": "Normal", "vendedor": "c"};</script><script src="/vendas/express-hook.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}  .field .req{color:#d0121b;font-weight:800;}
   .field input.invalid{border-color:#d0121b !important;box-shadow:0 0 0 3px rgba(208,18,27,.15);background:#fff6f6;}
   .req-msg{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff1f1;border:1px solid #f3b4b7;color:#a30d15;font-size:13px;font-weight:600;}
-</style></head><body>
+</style><style id="px-code-red">/* PX-CODE-RED: códigos de produto em vermelho */.item-code,.cl-code,#pdCode,.ref-code{color:#d0121b!important;}</style>
+</head><body>
 <!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="format-detection" content="telephone=no"><script>document.documentElement.className+=' js';</script><style>html.js #semjs{display:none!important}</style><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <title>PEDIDO EXPRESS COMPANY ( DYLAN CELEBRATE ) Clara</title>
@@ -2293,7 +2294,7 @@
       var lineTotal = e.qty * e.unit;
       totalQty += e.qty; total += lineTotal;
       var lines = [];
-      lines.push({ t: e.it.cod, s: 9.5, b: true });
+      lines.push({ t: e.it.cod, s: 9.5, b: true, c: [0.816,0.071,0.106] });
       wrapText(e.it.desc + (e.it.avail ? '' : ' — ITEM EM CARTEIRA'), 9, false, descW).forEach(function(l){ lines.push({ t: l, s: 9, b: false }); });
       if (e.label) lines.push({ t: e.label, s: 8.5, b: false, c: [0.42,0.42,0.45] });
       if (e.it.pack){

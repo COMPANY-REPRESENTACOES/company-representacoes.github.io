@@ -16,7 +16,8 @@
 .bf-note{margin:10px 0 0;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700;line-height:1.4;background:#0b0b0d;color:#fff}
 .bf-note b{color:#ffcc00}
 </style>
-<style>.sr-banner{grid-column:1/-1;display:flex;justify-content:center}.sr-banner img{width:100%;max-width:440px;border-radius:14px;display:block;box-shadow:0 6px 18px rgba(0,0,0,.18)}.sr-note{grid-column:1/-1;background:#0b0b0d;color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;font-size:13.5px;line-height:1.4}.sr-note b{color:#ffb92e}</style></head><body>
+<style>.sr-banner{grid-column:1/-1;display:flex;justify-content:center}.sr-banner img{width:100%;max-width:440px;border-radius:14px;display:block;box-shadow:0 6px 18px rgba(0,0,0,.18)}.sr-note{grid-column:1/-1;background:#0b0b0d;color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;font-size:13.5px;line-height:1.4}.sr-note b{color:#ffb92e}</style><style id="px-code-red">/* PX-CODE-RED: códigos de produto em vermelho */.item-code,.cl-code,#pdCode,.ref-code{color:#d0121b!important;}</style>
+</head><body>
 <meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <script>document.documentElement.className+=' js';</script>
 <style>html.js #semjs{display:none!important}</style>
@@ -2492,7 +2493,7 @@
       } else {
         doc.rect(bx, by, box, box, '#ffffff', LINE, 0.5);
       }
-      vlines(codArr, colX(2) + PAD, mid, { size: 7.5, bold: true });
+      vlines(codArr, colX(2) + PAD, mid, { size: 7.5, bold: true, color: '#d0121b' });
       vlines(lines, colX(3) + PAD, mid, { size: 7.8 });
       doc.text(colX(4) + cols[4].w - PAD, base, String(e.qty), { size: 8, bold: true, align: 'right' });
       if (e.unit){

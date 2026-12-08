@@ -866,6 +866,7 @@
   @media (prefers-reduced-motion:reduce){.desk-alert{animation:none;}}
 </style>
 <style>html.js #semjs{display:none!important}</style>
+<style id="px-code-red">/* PX-CODE-RED: códigos de produto em vermelho */.item-code,.cl-code,#pdCode,.ref-code{color:#d0121b!important;}</style>
 </head>
 <body><meta name="robots" content="noindex,nofollow">
 <div id="semjs" style="margin:12px 16px;padding:14px 16px;border-radius:12px;background:#d0121b;color:#fff;font:600 15px/1.4 -apple-system,system-ui,sans-serif;text-align:center">
@@ -1900,7 +1901,7 @@
         doc.rect(bx, by, box, box, '#ffffff', LINE, 0.5);
       }
       var ty = mid - (codLines.length-1)*9.5/2 + 3;
-      codLines.forEach(function(l, li){ doc.text(colX(2) + PAD, ty + li*9.5, l, { size: 7.5, bold: true }); });
+      codLines.forEach(function(l, li){ doc.text(colX(2) + PAD, ty + li*9.5, l, { size: 7.5, bold: true, color: '#d0121b' }); });
       var dy = mid - (lines.length-1)*9.5/2 + 3;
       lines.forEach(function(l, li){ doc.text(colX(3) + PAD, dy + li*9.5, l, { size: 7.8 }); });
       doc.text(colX(4) + cols[4].w - PAD, base, String(e.qty), { size: 8, bold: true, align: 'right' });
