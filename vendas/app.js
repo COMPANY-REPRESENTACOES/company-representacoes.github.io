@@ -1125,7 +1125,7 @@ function salvarPedido(){
   var antSt = S.pedidos[p.id] && S.pedidos[p.id].status;
   if (p.status === 'espelho_enviado' && antSt !== 'espelho_enviado'){ S.aprovEm[p.id] = p.atualizado_em; lsSet('cv_aprov_em', S.aprovEm); var ok0 = aprovOk(); delete ok0[p.id]; lsSet('cv_aprov_ate', ok0); }
   S.pedidos[p.id] = JSON.parse(JSON.stringify(p));
-  var id = p.id; ED = null;
+  var id = p.id; ED = null; rascLimpar();
   enfileirar(id, tipo).then(function(){ toast(navigator.onLine ? 'Pedido salvo.' : 'Pedido salvo no aparelho. Sobe quando a internet voltar.'); });
   location.hash = '#pedido/' + id; render();
 }
@@ -1284,7 +1284,8 @@ function modal(titulo, html){
   document.body.appendChild(ov);
   var m = { ov: ov, body: ov.querySelector('.sheet-b'), onclose: null };
   m.body.innerHTML = html;
-  var fechar = function(){ ov.remove(); document.body.style.overflow = ''; if (m.onclose) m.onclose(); };
+  var fechar = function(){ if (!ov.parentNode) return; ov.remove(); document.body.style.overflow = ''; histSair(ov); if (m.onclose) m.onclose(); };
+  ov.__fechar = fechar; histEntrar(ov);
   ov.querySelector('[data-x]').onclick = fechar;
   ov.onclick = function(e){ if (e.target === ov) fechar(); };
   document.body.style.overflow = 'hidden';
@@ -2777,6 +2778,7 @@ function subirArquivo(pasta, file){
 }
 
 function render(){
+  if (S.sess && S.perfil && !rascOfertado) setTimeout(rascOferecer, 400);
   if (S.recup) return telaNovaSenha();
   if (S.recupErr){ var re = S.recupErr; S.recupErr = ''; return telaEsqueci('', re); }
   if (!S.sess){ telaLogin(S.syncErr && /Sessão/.test(S.syncErr) ? S.syncErr : ''); return; }
@@ -2804,7 +2806,7 @@ window.addEventListener('hashchange', function(){
   if (voltando){ voltando = false; return; }
   var r0 = rota();
   var mesmo = ED && ((r0.nome === 'pedido' && ED.p.id === r0.arg) || (ED.novo && r0.nome === 'novo'));
-  if (ED && ED.sujo && !mesmo && !confirm('Sair sem salvar as alterações deste pedido?')){ voltando = true; history.back(); return; }
+  if (ED && ED.sujo && !mesmo){ if (!confirm('Sair sem salvar as alterações deste pedido?')){ voltando = true; history.back(); return; } rascLimpar(); }
   if (ED && rota().nome !== 'pedido') ED = null;
   if (ED && rota().nome === 'pedido' && ED.p.id !== rota().arg) ED = null;
   render(); window.scrollTo(0,0);
@@ -2882,6 +2884,72 @@ function aoVoltar(){
 }
 document.addEventListener('visibilitychange', aoVoltar);
 window.addEventListener('pageshow', function(e){ if (e.persisted) aoVoltar(); });
+/* ---------- RASCUNHO + VOLTAR (padrão desde 11/12/2026) ----------
+   - o pedido em edição que ainda não foi salvo fica guardado no aparelho; ao abrir o programa de novo, oferece Recuperar / Descartar
+   - o Voltar do celular fecha a janela aberta (Adicionar produto, foto ampliada etc.) em vez de sair do pedido
+   - aviso do navegador antes de fechar/recarregar com alterações não salvas */
+var RASC_K = 'cv_rascunho', rascUlt = '', rascOfertado = false;
+function rascSalvar(){
+  if (!ED || !ED.sujo || !ED.p) return;
+  try { var j = JSON.stringify({ p: ED.p, novo: !!ED.novo, editItens: !!ED.editItens });
+    if (j === rascUlt) return; rascUlt = j;
+    var o = JSON.parse(j); o.t = Date.now(); o.user = S.sess && S.sess.user ? S.sess.user.email || '' : ''; lsSet(RASC_K, o); } catch(e){}
+}
+function rascLimpar(){ rascUlt = ''; try { localStorage.removeItem(RASC_K); } catch(e){} }
+setInterval(rascSalvar, 3000);
+document.addEventListener('input', function(){ setTimeout(rascSalvar, 0); }, true);
+document.addEventListener('change', function(){ setTimeout(rascSalvar, 0); }, true);
+document.addEventListener('click', function(){ setTimeout(rascSalvar, 60); }, true);
+document.addEventListener('visibilitychange', function(){ if (document.hidden) rascSalvar(); });
+window.addEventListener('pagehide', rascSalvar);
+window.addEventListener('beforeunload', function(e){ rascSalvar(); if (ED && ED.sujo){ e.preventDefault(); e.returnValue = ''; return ''; } });
+function rascOferecer(){
+  if (rascOfertado || !S.sess || !S.perfil) return;
+  var d = lsGet(RASC_K, null);
+  if (!d || !d.p){ rascOfertado = true; return; }
+  if (ED && ED.p && ED.p.id === d.p.id){ rascOfertado = true; return; }
+  if (document.getElementById('syncSplash')){ setTimeout(rascOferecer, 800); return; }
+  rascOfertado = true;
+  if (d.t && Date.now() - d.t > 30 * 864e5){ rascLimpar(); return; }
+  var meu = S.sess.user ? S.sess.user.email || '' : '';
+  if (d.user && meu && d.user !== meu){ return; }
+  var p = d.p, merc = (p.itens || []).filter(function(i){ return !i.taxa; }), un = merc.reduce(function(a, i){ return a + (+i.qty || 0); }, 0);
+  var quando = d.t ? new Date(d.t) : null, g = grupo(p.grupo);
+  var el = document.createElement('div'); el.id = 'rascAviso';
+  el.innerHTML = '<div class="sa-box"><div class="sa-t">📝 Pedido não salvo</div>' +
+    '<p>Encontrei um pedido que estava sendo ' + (d.novo ? 'lançado' : 'editado') + ' e não foi salvo' + (quando ? ' (' + quando.toLocaleDateString('pt-BR') + ' às ' + quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ')' : '') + ':</p>' +
+    '<p><b>' + esc((p.cliente && p.cliente.name) || 'Cliente não informado') + '</b><br>' + esc(g ? g.nome : (p.marca || '')) + (d.novo ? '' : ' · Pedido ' + esc(p.numero)) + '<br>' +
+      merc.length + (merc.length === 1 ? ' item' : ' itens') + ' · ' + un + ' un. · <b>' + fmt(totalItens(p.itens || [])) + '</b></p>' +
+    '<div class="sa-b"><button type="button" class="sa-n" id="rascDesc">Descartar</button><button type="button" class="sa-s" id="rascRec">Recuperar pedido</button></div></div>';
+  document.body.appendChild(el);
+  document.getElementById('rascDesc').onclick = function(){ if (!confirm('Descartar este pedido não salvo?')) return; el.remove(); rascLimpar(); };
+  document.getElementById('rascRec').onclick = function(){
+    el.remove();
+    if (!d.novo && !S.pedidos[p.id]){ toast('O pedido original não está mais neste aparelho. Recuperado como pedido novo.', 4500); d.novo = true; }
+    ED = { p: p, novo: !!d.novo, sujo: true, editItens: !!d.editItens }; rascUlt = '';
+    var h = d.novo ? '#novo' : '#pedido/' + encodeURIComponent(p.id);
+    if (location.hash !== h){ voltando = true; location.hash = h; }
+    render(); window.scrollTo(0, 0); rascSalvar();
+    toast('Pedido recuperado. Confira e toque em Salvar.', 3500);
+  };
+}
+/* Voltar do celular: cada janela aberta ganha uma entrada no histórico (mesmo endereço) */
+var histIgnorar = 0, histPorVoltar = false;
+function histEntrar(ov){ try { history.pushState({ cvm: 1 }, '', location.href); ov.__hist = true; } catch(e){} }
+function histSair(ov){
+  if (!ov.__hist || histPorVoltar) return; ov.__hist = false;
+  if (history.state && history.state.cvm){ histIgnorar++; history.back(); }
+}
+window.addEventListener('popstate', function(){
+  if (histIgnorar){ histIgnorar--; return; }
+  var z = document.getElementById('zoomFoto');
+  if (z){ histPorVoltar = true; try { fecharZoom(); } finally { histPorVoltar = false; } return; }
+  var l = document.querySelectorAll('.ov'), ov = l[l.length - 1];
+  if (ov && ov.__fechar){ histPorVoltar = true; try { ov.__fechar(); } finally { histPorVoltar = false; } }
+});
+window.__cvHist = { entrar: histEntrar, sair: histSair };
+window.__cvED = function(){ return ED; }; window.__cvPrecoInfo = precoInfo; window.__cvFmt = fmt; window.__cvEsc = esc;
+window.__cv = S;
 window.__cv = S;
 /* olho da senha: mostra enquanto o botão estiver pressionado */
 (function(){
@@ -2899,15 +2967,16 @@ window.__cv = S;
 
 /* ----- foto ampliada: toque na foto do produto (catálogo ou pedido) abre em tamanho grande; X fecha ----- */
 function abrirZoom(src, legenda, precoHtml){
-  fecharZoom();
+  var velho = document.getElementById('zoomFoto'), tinha = velho && velho.__hist; if (velho) velho.remove();
   var z = document.createElement('div'); z.className = 'zoom'; z.id = 'zoomFoto';
   z.innerHTML = '<button type="button" class="zx" aria-label="Fechar foto">✕</button><img alt="">' + (legenda ? '<div class="zc"></div>' : '') + (precoHtml ? '<div class="zp">' + precoHtml + '</div>' : '');
   z.querySelector('img').src = src;
   if (legenda) z.querySelector('.zc').textContent = legenda;
   z.addEventListener('click', function(e){ if (e.target === z || e.target.classList.contains('zx')) fecharZoom(); });
   document.body.appendChild(z);
+  if (tinha) z.__hist = true; else if (window.__cvHist) window.__cvHist.entrar(z);
 }
-function fecharZoom(){ var z = document.getElementById('zoomFoto'); if (z) z.remove(); }
+function fecharZoom(){ var z = document.getElementById('zoomFoto'); if (z){ z.remove(); if (window.__cvHist) window.__cvHist.sair(z); } }
 document.addEventListener('click', function(e){
   var im = e.target.closest && e.target.closest('.cat-it > img, .it > img, .pr-img > img');
   if (!im) return;
@@ -2915,7 +2984,7 @@ document.addEventListener('click', function(e){
   if (!src || /company\.png$/.test(src)) return; // sem foto do produto
   e.preventDefault(); e.stopPropagation();
   var box = im.closest('.pr-card') || im.parentNode, cod = box.querySelector('b, .cod'), ds = box.querySelector('.pr-desc, .ds, div.muted');
-  var preco = '', pv = box.querySelector('.pr-val, .pr-tiers');
+  var preco = '', pv = box.querySelector('.pr-val, .pr-tiers'), ED = window.__cvED ? window.__cvED() : null, precoInfo = window.__cvPrecoInfo, fmt = window.__cvFmt, esc = window.__cvEsc;
   if (pv) preco = pv.innerHTML;
   else if (box.classList.contains('it') && ED && ED.p.itens[+box.dataset.i]){
     var item = ED.p.itens[+box.dataset.i], pi = precoInfo(ED.p, item);
