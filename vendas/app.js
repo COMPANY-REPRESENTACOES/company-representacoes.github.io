@@ -1975,16 +1975,19 @@ function montarPdf(p, modo){
     y += rowH; doc.line(M, y, M+CW, y, LINE, 0.5); tq += e.qty;
   });
   var obs = p.obs ? pdfWrap(p.obs, false, 9, CW - 20) : [];
-  if (y + 60 + (obs.length ? obs.length*12 + 34 : 0) + 70 > BOTTOM){ doc.addPage(); y = M; }
+  if (y + 80 + (obs.length ? obs.length*12 + 34 : 0) + 70 > BOTTOM){ doc.addPage(); y = M; }
   y += 10; var tw = 220;
   doc.rect(W - M - tw, y, tw, 40, SOFT, LINE, 0.8);
   doc.text(W - M - tw + 10, y + 14, p.itens.length + (p.itens.length === 1 ? ' item' : ' itens') + ' · ' + tq + ' peças', { size: 8, color: MUTED });
   doc.text(W - M - tw + 10, y + 31, 'TOTAL DO PEDIDO', { size: 9, bold: true });
   doc.text(W - M - 10, y + 31, fmt(tot), { size: 14, bold: true, color: RED, align: 'right' });
-  doc.text(M, y + 14, 'Prazo de pagamento: ' + (p.prazo || '—'), { size: 8.5, bold: true, color: RED });
-  doc.text(M, y + 26, 'Política ' + politicaNome(p.grupo, p.politica) + ' · Total em preço de tabela ' + fmt(somaTab) + ' · Descontos ' + fmt(Math.max(0, somaTab - tot)), { size: 8, color: MUTED });
-  if (eAvista(p)){ doc.text(M, y + 40, 'Preços já com ' + avistaDe(p).desc + '% de desconto à vista (sem o desconto: ' + fmt(totBruto(p)) + ')', { size: 9, bold: true, color: RED }); y += 8; }
-  y += 56;
+  /* coluna da esquerda (prazo, política, à vista) quebra linha antes do quadro de totais, sem sobrepor */
+  var lw = CW - tw - 16, ly = y + 14;
+  pdfWrap('Prazo de pagamento: ' + (p.prazo || '—'), true, 8.5, lw).forEach(function(l){ doc.text(M, ly, l, { size: 8.5, bold: true, color: RED }); ly += 11; });
+  ly += 1;
+  pdfWrap('Política ' + politicaNome(p.grupo, p.politica) + ' · Total em preço de tabela ' + fmt(somaTab) + ' · Descontos ' + fmt(Math.max(0, somaTab - tot)), false, 8, lw).forEach(function(l){ doc.text(M, ly, l, { size: 8, color: MUTED }); ly += 10; });
+  if (eAvista(p)){ ly += 3; pdfWrap('Preços já com ' + avistaDe(p).desc + '% de desconto à vista (sem o desconto: ' + fmt(totBruto(p)) + ')', true, 9, lw).forEach(function(l){ doc.text(M, ly, l, { size: 9, bold: true, color: RED }); ly += 11; }); }
+  y = Math.max(y + 56, ly + 12);
   if (obs.length){ doc.text(M, y, 'OBSERVAÇÕES', { size: 7.5, bold: true, color: RED }); y += 6; var oh = obs.length*12 + 12; doc.rect(M, y, CW, oh, null, LINE, 0.8); obs.forEach(function(l,i){ doc.text(M+10, y+15+i*12, l, { size: 9 }); }); y += oh + 16; }
   y = Math.max(y + 30, Math.min(BOTTOM - 20, y + 40)); var sw = (CW - 40)/2;
   doc.line(M, y, M+sw, y, '#9a9892', 0.7); doc.line(M+sw+40, y, M+CW, y, '#9a9892', 0.7);
