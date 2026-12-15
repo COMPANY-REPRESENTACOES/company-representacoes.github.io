@@ -106,7 +106,7 @@ function aplicarZiron(p){
 }
 /* Regras por item copiadas dos Pedido Express (vendas/tools/sync-promos.py grava no catálogo):
    pq = preço por quantidade do item (Dreamer Oferta Quantidade, BAP), pg = promoção por grupo de peças (Michael Promoção do Mês),
-   bf = cesta Black Friday Equipo (desconto conforme peças na cesta), max = limite de quantidade (kits Renove Seu Showroom) */
+   bf = cesta Ofertão do mês Equipo (desconto conforme peças na cesta), max = limite de quantidade (kits Renove Seu Showroom) */
 var TAB_FATOR = { dreamer: 0.9, michael: 0.645 };
 function catIt(p, it){ var a = acharItem(p.grupo, it.cod); return a ? a.it : null; }
 function dinQtd(p, f){ return p.itens.reduce(function(s2, x){ var c = catIt(p, x); return s2 + (c && f(c, x) ? x.qty : 0); }, 0); }
@@ -132,9 +132,9 @@ function dinPreco(p, it){
       var kit = g.marcas.reduce(function(a, m){ return a.concat(m.itens.filter(function(x){ return x.bf === c.bf; })); }, []);
       var kits = Math.min.apply(null, kit.map(function(x){ return dinQtd(p, function(cc){ return cc.cod === x.cod; }); }));
       if (kits > 0){ var resto = it.qty - Math.min(kits, it.qty), ukit = r2(base * 0.7), ures = r2(base * (1 - Math.max(pc, 10)/100));
-        return { u: r2((Math.min(kits, it.qty) * ukit + resto * ures) / it.qty), d: d + '% + 30% BF (kit)' + (resto > 0 ? ' / ' + Math.max(pc, 10) + '% BF' : ''), tab: tb3 }; }
+        return { u: r2((Math.min(kits, it.qty) * ukit + resto * ures) / it.qty), d: d + '% + 30% Ofertão (kit)' + (resto > 0 ? ' / ' + Math.max(pc, 10) + '% Ofertão' : ''), tab: tb3 }; }
     }
-    return { u: r2(base * (1 - pc/100)), d: d + '%' + (pc ? ' + ' + pc + '% BF' : ''), tab: tb3 };
+    return { u: r2(base * (1 - pc/100)), d: d + '%' + (pc ? ' + ' + pc + '% Ofertão' : ''), tab: tb3 };
   }
   if (c.showroom) return { u: pr, d: 'Renove Seu Showroom', tab: c.o && c.o[pid] || pr };
   return null;
@@ -144,7 +144,7 @@ function promoDica(g, c){
   var t = '';
   if (c.pq) t = c.pq.nome + ': ' + c.pq.q.map(function(x){ return fmt(x[1]) + ' a partir de ' + x[0] + ' ' + c.pq.u; }).join(' · ');
   else if (c.pg) t = c.pg.nome + ': ' + fmt(c.pg.u) + ' a partir de ' + c.pg.m + ' pç (' + c.pg.g + ', pode combinar)';
-  else if (c.bf && g.cestas && g.cestas[c.bf]){ var cs = g.cestas[c.bf]; t = 'Black Friday ' + cs.label + ': ' + cs.tiers.map(function(x){ return (x[0] <= 1 ? 'qualquer qtd' : x[0] + '+ pç') + ' −' + x[1] + '%'; }).join(' · ') + (cs.kit ? ' · kit 1 de cada −30%' : '') + (cs.note ? ' · ' + cs.note : ''); }
+  else if (c.bf && g.cestas && g.cestas[c.bf]){ var cs = g.cestas[c.bf]; t = 'Ofertão do mês ' + cs.label + ': ' + cs.tiers.map(function(x){ return (x[0] <= 1 ? 'qualquer qtd' : x[0] + '+ pç') + ' −' + x[1] + '%'; }).join(' · ') + (cs.kit ? ' · kit 1 de cada −30%' : '') + (cs.note ? ' · ' + cs.note : ''); }
   else if (c.showroom) t = 'Renove Seu Showroom · somente lojas físicas · limitado a ' + (c.max || 1) + ' kit';
   else if (c.l6) t = (c.l6.promo || 'Promoção') + ' · ' + (c.l6.nome || 'Compre 5 leve 6') + ' (1 bonificada a cada ' + (c.l6.m || 5) + ' do modelo) · até ' + c.l6.ate.split('-').reverse().join('/');
   return t ? '<div style="font-size:12px;font-weight:700;color:#b42318;margin-top:2px">' + esc(t) + '</div>' : '';
@@ -196,8 +196,8 @@ function dinAvisos(p){
       out.push(qg >= c.pg.m ? [1, '✓ ' + c.pg.nome + ' ' + c.pg.g + ' aplicada (' + qg + ' pç)'] : [0, 'Faltam ' + (c.pg.m - qg) + ' pç de ' + c.pg.g + ' para a ' + c.pg.nome]); }
     if (c.bf && !vistos['b' + c.bf]){ vistos['b' + c.bf] = 1; var g = grupo(p.grupo), cs = g && g.cestas && g.cestas[c.bf]; if (!cs) return;
       var qb = dinQtd(p, function(cc){ return cc.bf === c.bf; }), pc = bfPctDe(cs, qb), nb = cs.tiers.find(function(t){ return qb < t[0]; });
-      if (pc) out.push([1, '✓ Black Friday ' + cs.label + ': −' + pc + '% (' + qb + ' pç)']);
-      if (nb) out.push([0, 'Faltam ' + (nb[0] - qb) + ' pç de ' + cs.label + ' para −' + nb[1] + '% Black Friday']); }
+      if (pc) out.push([1, '✓ Ofertão do mês ' + cs.label + ': −' + pc + '% (' + qb + ' pç)']);
+      if (nb) out.push([0, 'Faltam ' + (nb[0] - qb) + ' pç de ' + cs.label + ' para −' + nb[1] + '% do Ofertão do mês']); }
   });
   return out;
 }
