@@ -901,7 +901,8 @@ function cardPedido(p){
       (al ? '<button type="button" class="btn sm b-adia" data-adia="' + esc(p.id) + '">Lembrar em 2 dias</button>' : '') +
       (p.origem === 'express' ? '<span class="badge b-express">Pedido Express</span>' : '') +
       (souAdmin() ? '<span class="badge">' + esc(CFG.vendedores[p.vendedor_codigo] || p.vendedor_codigo) + '</span>' : '') +
-      (pendentes(p.id) ? '<span class="badge b-pend">⟳ aguardando envio</span>' : '') + '</div>' +
+      (pendentes(p.id) ? '<span class="badge b-pend">⟳ aguardando envio</span>' : '') +
+      '<span class="btn sm pri ped-abrir">📂 Abrir pedido ›</span></div>' +
     '<div class="ped-del-w"><button type="button" class="btn sm ped-del x-del" data-del="' + esc(p.id) + '">🗑 Excluir</button></div></a>';
 }
 /* excluir pedido (com confirmação) */
