@@ -906,7 +906,16 @@
 .topbar.compact .cat-row{margin-top:6px;flex-wrap:nowrap!important;overflow-x:auto!important}
 @media (max-width:700px){.topbar.compact .cartbar{flex:1 1 auto}.hdr-expand{padding:10px 12px;font-size:15px}.hdr-expand .hx-t{display:none}}
 </style>
+<!-- PX-GRP-BACK: volta para a página de entrada do grupo -->
+<style>
+.px-grp-back{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;margin:0 0 10px;padding:12px 16px;border-radius:12px;border:2px solid #111;background:#111;color:#fff!important;font-weight:800;font-size:15px;line-height:1.2;letter-spacing:.02em;text-decoration:none!important;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+@media (min-width:701px){.px-grp-back{width:max-content}}
+#topbar.compact > a.px-grp-back.px-grp-back{display:flex!important;margin:0 0 6px;padding:7px 12px;font-size:13px;border-radius:9px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .px-grp-back{background:#fff;border-color:#fff;color:#111!important}}
+:root[data-theme="dark"] .px-grp-back{background:#fff;border-color:#fff;color:#111!important}
+</style>
 <div class="topbar" id="topbar">
+  <a class="px-grp-back" id="pxGrpBack" href="https://company-representacoes.github.io/equipo-18s-g-2u4e1a/">← VOLTAR · ver outras linhas de produtos</a>
   <div class="brand-row">
     <div class="brand">
       <div class="logo-line">
@@ -2475,7 +2484,7 @@
   if (th && window.MutationObserver) new MutationObserver(function(){ if (!th.hidden){ limpar(); leavingAte = Date.now() + 600000; } }).observe(th, { attributes: true, attributeFilter: ['hidden'] });
   /* abrir o WhatsApp / PDF depois de gerar o pedido não é "sair sem querer" */
   document.addEventListener('click', function(e){
-    var el = e.target && e.target.closest ? e.target.closest('#sendWhats,#saveOrder,#deskOverlay,#thanksOverlay,#thanksPdf,a[href^="whatsapp:"],a[href*="wa.me"],a[href*="whatsapp.com"]') : null;
+    var el = e.target && e.target.closest ? e.target.closest('#pxGrpBack,#sendWhats,#saveOrder,#deskOverlay,#thanksOverlay,#thanksPdf,a[href^="whatsapp:"],a[href*="wa.me"],a[href*="whatsapp.com"]') : null;
     if (el) leavingAte = Date.now() + 120000;
   }, true);
 
