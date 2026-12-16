@@ -401,8 +401,8 @@ function api(path, opt){
 
 /* ---------- catálogo ---------- */
 function carregarCatalogo(){
-  return fetch('catalogo.json', { cache: 'no-cache' }).then(function(r){ return r.json(); }).then(function(c){ S.cat = venceL6(c); kvSet('catalogo', c); })
-    .catch(function(){ return kvGet('catalogo').then(function(c){ if (c) S.cat = venceL6(c); }); });
+  return fetch('catalogo.json', { cache: 'no-cache' }).then(function(r){ return r.json(); }).then(function(c){ S.cat = ofertaoNasLinhas(venceL6(c)); kvSet('catalogo', c); })
+    .catch(function(){ return kvGet('catalogo').then(function(c){ if (c) S.cat = ofertaoNasLinhas(venceL6(c)); }); });
 }
 /* Promoção Celebrate (l6 = compre 5 leve 6 + 12/10/20): depois da data volta ao preço anterior (p0) e sai a bonificação */
 function hojeISO(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -413,6 +413,25 @@ function venceL6(c){
     if (it.tate && h > it.tate){ if (it.p0) it.p = it.p0; delete it.tiers; delete it.tate; if (it.tag === 'Oferta') delete it.tag; }
     if (it.l6 && it.l6.ate && h > it.l6.ate){ delete it.l6; if (it.tag === 'Promoção') delete it.tag; }
   }); }); });
+  return c;
+}
+/* Ofertão do mês Equipo: o mesmo produto aparece em oferta também na linha dele (Cort, Áudio, Violões…), com o mesmo preço e a mesma cesta.
+   Feito ao carregar o catálogo, então acompanha sozinho as atualizações de preço, estoque e itens do Ofertão. */
+function ofertaoNasLinhas(c){
+  var g = (c.grupos || []).find(function(x){ return x.id === 'equipo'; }), bf = g && g.marcas.find(function(m){ return m.id === 'bf'; }); if (!bf) return c;
+  var sp = function(x){ return String(x).toUpperCase().replace(/\s+/g, ''); }, nb = function(x){ return sp(x).replace(/\/B$/, ''); };
+  g.marcas.forEach(function(m){
+    if (m === bf) return;
+    bf.itens.forEach(function(b){
+      if (!b.bf) return;
+      var l = m.itens.filter(function(i){ return sp(i.cod) === sp(b.cod); }); if (!l.length) l = m.itens.filter(function(i){ return nb(i.cod) === nb(b.cod); });
+      l.forEach(function(i){
+        if (i.bf) return;
+        i.bf = b.bf; i.tag = b.tag; i.o = Object.assign({}, i.o || {});
+        Object.keys(i.p || {}).forEach(function(k){ if (i.p[k] != null && b.p[k] != null && b.p[k] < i.p[k]){ i.o[k] = i.p[k]; i.p[k] = b.p[k]; } });
+      });
+    });
+  });
   return c;
 }
 function grupo(gid){ aplicarEdits(); return S.cat && S.cat.grupos.find(function(g){ return g.id === gid; }); }
