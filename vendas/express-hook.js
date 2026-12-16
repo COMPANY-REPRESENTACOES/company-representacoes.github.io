@@ -30,7 +30,7 @@
   window.__expressHook = function(o, orderNo){
     try {
       var itens = (o.entries || []).map(function(e){
-        return { cod: e.it.cod, desc: e.it.desc, qty: e.qty, unit: Math.round(e.unit*100)/100, label: e.label || '', marca: META.marca };
+        return { cod: e.it.cod, desc: e.it.desc, qty: e.qty, unit: Math.round(e.unit*100)/100, label: e.label || '', marca: e.it.mnome || META.marca };
       });
       var total = Math.round(itens.reduce(function(s,i){ return s + i.qty*i.unit; }, 0)*100)/100;
       var assinatura = JSON.stringify([itens, val('clientName'), val('clientDoc')]);
