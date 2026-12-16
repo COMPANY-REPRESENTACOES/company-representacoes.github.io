@@ -2285,7 +2285,10 @@
       return;
     }
     var qty = cart[n] || 0;
-    pdActions.innerHTML =
+    if (it.bf){ bfApplyPrices(); var tO = pxTabX(it), oO = pctOff(tO, it.price);
+      pdPrice.innerHTML = fmt(it.price) + (oO>0 ? '<span class="badge-off">-'+oO+'%</span>' : '');
+      pdOrig.textContent = tO ? fmt(tO) : ''; pdOrig.style.display = tO ? '' : 'none'; }
+    pdActions.innerHTML = bfTag(it)+
       '<div class="pd-actions-row">'+
         '<div class="stepper" data-n="'+it.n+'">'+
           '<button type="button" class="dec" aria-label="Diminuir">–</button>'+
