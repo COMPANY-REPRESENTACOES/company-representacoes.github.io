@@ -635,7 +635,8 @@ function sincronizar(manual){
 function emFormulario(){
   if (!S.sess || !S.perfil || S.recup) return false;
   var r = rota();
-  return r.nome === 'cliente' || (r.nome === 'representada' && /\/editar$/.test(r.arg)) || (r.nome === 'transportadoras' && !!r.arg);
+  return r.nome === 'cliente' || (r.nome === 'representada' && /\/editar$/.test(r.arg)) || (r.nome === 'transportadoras' && !!r.arg) ||
+    (r.nome === 'novo' && !ED && !!document.getElementById('nCli')); /* Novo pedido sendo preenchido: a sincronia não pode redesenhar e apagar o cliente escolhido */
 }
 function enviarOp(op){
   var p = S.pedidos[op.id]; if (!p) return Promise.resolve();
@@ -746,7 +747,7 @@ function verAlertasAprov(){
     m.body.querySelectorAll('[data-adia]').forEach(function(b){ b.onclick = function(){ aprovAdiar([b.dataset.adia]); desenha(); }; });
     var t = m.body.querySelector('[data-todos]'); if (t) t.onclick = function(){ aprovAdiar(l.map(function(p){ return p.id; })); desenha(); };
   }
-  m.onclose = function(){ render(); };
+  m.onclose = function(){ if (emFormulario()) topo(); else render(); };
   desenha();
 }
 function topo(){
@@ -985,6 +986,24 @@ function ultCompraHtml(u, atual){
     ' · ' + u.qty + ' un. · ' + dataCurta(u.data) + ' · Pedido <b>' + esc(u.numero) + '</b>' + (u.status === 'espelho_enviado' ? ' <span class="muted">(em aprovação)</span>' : '') + cmp + '</div>';
 }
 function totalItens(itens){ return r2(itens.reduce(function(s,i){ return s + r2(i.qty*i.unit); }, 0)); }
+/* dados do cliente no pedido. Pedido novo: o cliente já foi escolhido na tela anterior, então aparece pronto num cartão
+   (Trocar / Editar dados) e só ficam abertos os campos que faltam no cadastro */
+var CLI_CAMPOS = [['doc','CNPJ / CPF'],['phone','Telefone / WhatsApp'],['city','Cidade / UF']];
+function cliResumido(c){ return ED.novo && !ED.cliAberto && !!String(c.name || '').trim(); }
+function camposCliente(c){
+  var campo = {
+    doc: '<div><label class="lb">CNPJ / CPF</label><input class="in" data-c="doc" inputmode="numeric" placeholder="00.000.000/0000-00" value="' + esc(fmtDoc(c.doc)) + '"></div>',
+    phone: '<div><label class="lb">Telefone / WhatsApp</label><input class="in" data-c="phone" type="tel" value="' + esc(c.phone) + '"></div>',
+    city: '<div><label class="lb">Cidade / UF</label><input class="in" data-c="city" value="' + esc(c.city) + '"></div>' };
+  if (!cliResumido(c)) return '<div><label class="lb row" style="justify-content:space-between;gap:6px"><span>Cliente / razão social</span><button type="button" class="btn sm" id="eBuscaCli" style="padding:2px 10px;font-size:12px">🔍 Buscar no cadastro</button></label><input class="in" data-c="name" value="' + esc(c.name) + '"></div>' + campo.doc + campo.phone + campo.city;
+  /* a lista do que falta é fixada ao escolher o cliente, para o campo não sumir enquanto se digita */
+  if (!ED.cliFalta) ED.cliFalta = CLI_CAMPOS.filter(function(x){ return !String(c[x[0]] || '').trim(); }).map(function(x){ return x[0]; });
+  var tem = CLI_CAMPOS.filter(function(x){ return ED.cliFalta.indexOf(x[0]) < 0; }).map(function(x){ return x[0] === 'doc' ? fmtDoc(c.doc) : c[x[0]]; }).filter(Boolean);
+  return '<div style="grid-column:1/-1"><label class="lb">Cliente</label><div class="cs-sel" id="eCliCard" style="margin-top:0"><div class="row" style="align-items:center;flex-wrap:wrap;gap:8px"><div class="grow" style="min-width:180px"><b>' + esc(c.name) + '</b>' +
+    (tem.length ? '<div class="muted" style="font-size:13px">' + esc(tem.join(' · ')) + '</div>' : '') + '</div>' +
+    '<button type="button" class="btn sm" id="eCliEd">✏️ Editar dados</button><button type="button" class="btn sm" id="eBuscaCli">Trocar cliente</button></div></div></div>' +
+    ED.cliFalta.map(function(k){ return campo[k]; }).join('');
+}
 function telaEditor(){
   var p = ED.p, c = p.cliente || {}, g = grupo(p.grupo), orig = p.original;
   ED.ult = ultimasCompras(p);
@@ -1003,10 +1022,7 @@ function telaEditor(){
     '<div class="card pad"><div class="grid2">' +
       '<div><label class="lb">Status</label><select class="in" id="eSt">' + (STATUS_NOME[p.status] && !STATUS.some(function(s){ return s[0] === p.status; }) ? '<option value="' + p.status + '" selected>' + STATUS_NOME[p.status] + ' (antigo)</option>' : '') + STATUS.map(function(s){ return '<option value="' + s[0] + '"' + (p.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></div>' +
       '<div><label class="lb">Política de preço</label><select class="in" id="ePol"' + (itTrav ? ' disabled title="Toque em Editar itens para mudar a política"' : '') + '>' + (g ? g.politicas.map(function(x){ return '<option value="' + x.id + '"' + (politicaId(p.grupo, p.politica) === x.id ? ' selected' : '') + '>' + esc(x.nome) + '</option>'; }).join('') : '<option>' + esc(p.politica) + '</option>') + '</select></div>' +
-      '<div><label class="lb row" style="justify-content:space-between;gap:6px"><span>Cliente / razão social</span><button type="button" class="btn sm" id="eBuscaCli" style="padding:2px 10px;font-size:12px">🔍 Buscar no cadastro</button></label><input class="in" data-c="name" value="' + esc(c.name) + '"></div>' +
-      '<div><label class="lb">CNPJ / CPF</label><input class="in" data-c="doc" inputmode="numeric" placeholder="00.000.000/0000-00" value="' + esc(fmtDoc(c.doc)) + '"></div>' +
-      '<div><label class="lb">Telefone / WhatsApp</label><input class="in" data-c="phone" type="tel" value="' + esc(c.phone) + '"></div>' +
-      '<div><label class="lb">Cidade / UF</label><input class="in" data-c="city" value="' + esc(c.city) + '"></div>' +
+      camposCliente(c) +
       '<div><label class="lb">Transportadora</label><input class="in" data-c="carrier" list="trL" autocomplete="off" placeholder="Digite para buscar" value="' + esc(c.carrier) + '">' + trDatalist() + '</div>' +
       '<div><label class="lb">Prazo de pagamento</label>' + prazoCampo(p, travado) + '</div>' +
     '</div><label class="lb">Observação</label><textarea class="in" id="eObs" rows="2">' + esc(p.obs) + '</textarea></div>' +
@@ -1025,12 +1041,14 @@ function telaEditor(){
   document.getElementById('eBuscaCli').onclick = function(){
     abrirBuscaClienteModal('Buscar cliente no cadastro', function(x){
       var nv = clienteDoCadastro(x), atual = ED.p.cliente || {};
-      if (!nv.carrier && atual.carrier) nv.carrier = atual.carrier;
+      if (!nv.carrier && atual.carrier && !ED.novo) nv.carrier = atual.carrier;
       ED.p.cliente = Object.assign({}, atual, nv); marcar();
+      if (ED.novo){ ED.cliFalta = null; ED.cliAberto = false; telaEditor(); toast('Cliente ' + x.nome + ' aplicado ao pedido.', 2500); return; }
       ['name','doc','phone','city','carrier'].forEach(function(k){ var i = $app.querySelector('[data-c="' + k + '"]'); if (i) i.value = k === 'doc' ? fmtDoc(ED.p.cliente[k]) : (ED.p.cliente[k] || ''); });
       toast('Cliente ' + x.nome + ' aplicado ao pedido. Lembre de salvar.', 3500);
     });
   };
+  var bCe = document.getElementById('eCliEd'); if (bCe) bCe.onclick = function(){ ED.cliAberto = true; telaEditor(); var i = $app.querySelector('[data-c="name"]'); if (i) i.focus(); };
   document.getElementById('eSt').onchange = function(){ ED.p.status = this.value; marcar(); telaEditor(); };
   document.getElementById('ePol').onchange = function(){ trocarPolitica(this.value); };
   var add = document.getElementById('eAdd'); if (add) add.onclick = function(){ abrirCatalogo(); };
@@ -1392,8 +1410,9 @@ function telaNovo(arg){
     onType: function(v){ if (cliSel && v !== cliSel.nome){ cliSel = null; cartaoCli(); } } });
   cartaoCli();
   document.getElementById('nGo').onclick = function(){
-    if (!gsel){ toast('Selecione a representada.'); document.getElementById('nG').focus(); return; }
     var nome = document.getElementById('nCli').value.trim();
+    if (!nome){ toast('Escolha o cliente.'); document.getElementById('nCli').focus(); return; }
+    if (!gsel){ toast('Selecione a representada.'); document.getElementById('nG').focus(); return; }
     var c = cliSel || S.clientes.find(function(x){ return x.nome === nome || (x.fantasia && x.fantasia === nome) || (x.doc && soNum(x.doc) === soNum(nome)) || (x.codigo && String(x.codigo) === nome); });
     if (!c){ var prov = buscaClientes(nome); if (prov.length === 1 && prov[0].s >= 90) c = prov[0].c; }
     var g = grupo(gsel), pid = document.getElementById('nPol').value, d = new Date();
