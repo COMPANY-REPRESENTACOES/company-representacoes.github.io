@@ -39,7 +39,7 @@ for src,dst in MAP.items():
         '<div class="cart-line" data-n="'+e.it.n+'" data-gk="'+String(e.it.gk||'').replace(/"/g,'&quot;')+'">'+
           (e.it.img ? '<img src="'+e.it.img+'" alt="">' : '<img alt="">')+""")
     one("    var n = parseInt(e.target.closest('.cart-line').dataset.n,10);\n    setQty(n, 0);\n","    var cl = e.target.closest('.cart-line'), n = parseInt(cl.dataset.n,10);\n    if (cl.dataset.gk){ gxSave(cl.dataset.gk); gxTela(); } else setQty(n, 0);\n")
-    one('<span class="muted">no seu pedido</span>','<span class="muted">no pedido do Grupo Equipo</span>')
+    one('<span class="muted">no seu pedido</span>','<span class="muted">no pedido do grupo</span>')
     one('<h2>Finalizar pedido</h2>','<h2>Finalizar pedido · Grupo Equipo</h2>')
     one('    <div id="cartLines"></div>\n','    <div id="cartLines"></div>\n    <div class="gx-ac"><a class="px-grp-ir" href="%s">+ Adicionar itens de outra linha</a><button type="button" id="gxLimpar">Limpar pedido</button></div>\n'%(B:='https://company-representacoes.github.io/'+MAP[EN]+'/'))
     one('<div class="topbar" id="topbar">','''<style>/* PX-GRUPO */
