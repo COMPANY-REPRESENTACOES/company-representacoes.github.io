@@ -895,11 +895,15 @@
 </style>
 <!-- PX-GRP-BACK: volta para a página de entrada do grupo -->
 <style>
-.px-grp-back{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;margin:0 0 10px;padding:12px 16px;border-radius:12px;border:2px solid #111;background:#111;color:#fff!important;font-weight:800;font-size:15px;line-height:1.2;letter-spacing:.02em;text-decoration:none!important;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.px-grp-back{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;margin:0 0 10px;padding:12px 16px;border-radius:12px;border:2px solid #111;background:#111;color:#fff;font-weight:800;font-size:15px;line-height:1.2;letter-spacing:.02em;text-decoration:none!important;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 @media (min-width:701px){.px-grp-back{width:max-content}}
 #topbar.compact > a.px-grp-back.px-grp-back{display:flex!important;margin:0 0 6px;padding:7px 12px;font-size:13px;border-radius:9px}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .px-grp-back{background:#fff;border-color:#fff;color:#111!important}}
-:root[data-theme="dark"] .px-grp-back{background:#fff;border-color:#fff;color:#111!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .px-grp-back{background:#fff;border-color:#fff;color:#111}}
+:root[data-theme="dark"] .px-grp-back{background:#fff;border-color:#fff;color:#111}
+@keyframes pxGrpPisca{0%,45%{background:#111;border-color:#111;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}55%,90%{background:#ffd21f;border-color:#ffd21f;color:#111;box-shadow:0 0 0 5px rgba(255,210,31,.35)}100%{background:#111;border-color:#111;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}}
+a#pxGrpBack.px-grp-back{color:#fff;animation:pxGrpPisca 1.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){a#pxGrpBack.px-grp-back{animation:none}}
+@media (max-width:480px){#topbar.compact #cartbar{padding-left:10px;padding-right:6px;gap:6px}#topbar.compact #cartbar .info{min-width:0;font-size:12px}#topbar.compact #cartbar .info b{font-size:15px}#topbar.compact #cartbar .info .muted{display:none}#topbar.compact #cartbar .info #cartTotal{display:block;white-space:nowrap;line-height:1.15}#topbar.compact #openCheckout{padding:10px 9px;font-size:12.5px;white-space:nowrap;flex:none}}
 </style>
 <div class="topbar" id="topbar">
   <a class="px-grp-back" id="pxGrpBack" href="https://company-representacoes.github.io/equipo-15c-g-jqgfs1/">← VOLTAR · ver outras linhas de produtos</a>
