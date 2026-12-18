@@ -1124,6 +1124,11 @@ function duplicarPedido(){
   setTimeout(function(){ toast('Pedido duplicado: novo pedido ' + n.numero + ' criado (cópia do ' + orig.numero + ').', 5000); }, 700);
   window.scrollTo(0,0);
 }
+/* observação do item (it.obs): explica, por ex., um desconto especial; sai no PDF logo abaixo do produto */
+function obsItemHtml(it, travado){
+  if (travado) return it.obs ? '<div class="it-obs-t">📝 <b>Obs.:</b> ' + esc(it.obs) + '</div>' : '';
+  return '<label class="it-obs"><span>📝 Observação do item <small>(sai no PDF)</small></span><input class="in" data-obs maxlength="300" autocomplete="off" value="' + esc(it.obs || '') + '"></label>';
+}
 function linhaItem(p, it, i, travado){
   if (isBonif(it)) return '<div class="it it-bonif" data-i="' + i + '" style="background:#f1fbf3;border-radius:12px"><img src="' + esc(imgDe(p.grupo, it.cod)) + '" alt="" loading="lazy" onerror="this.src=\'company.png\'"><div>' +
     '<div class="cod"><span class="cod-r">' + esc(it.cod) + '</span>' + (it.marca ? ' <span class="muted" style="font-weight:600">· ' + esc(it.marca) + '</span>' : '') + ' <span class="tag" style="background:#1a8f3c">🎁 GRÁTIS</span></div>' +
@@ -1145,6 +1150,7 @@ function linhaItem(p, it, i, travado){
     (function(){ var pi = precoInfo(p, it); return pi.tab ? '<div class="muted pi-l" style="font-size:12px;margin-top:4px">Tabela ' + fmt(pi.tab) + ' · desconto ' + esc(pi.desc) + ' · final ' + fmt(it.unit) + '</div>' : ''; })() +
     ultCompraHtml(ED.ult && ED.ult[it.cod], r2(it.unit)) +
     (mudouP || mudouQ ? '<div class="muted" style="font-size:12px;margin-top:4px">Cliente pediu: ' + orig.qty + ' × ' + fmt(orig.unit) + '</div>' : '') +
+    obsItemHtml(it, travado) +
     '</div></div>';
 }
 function ligarItens(travado){
@@ -1162,6 +1168,7 @@ function ligarItens(travado){
     row.querySelector('[data-q]').onchange = function(){ var v = parseInt(this.value,10); it.qty = v > 0 ? v : 1; this.value = it.qty; upd(); };
     row.querySelector('[data-u]').onchange = function(){ var v = lerPreco(this.value); if (v != null && v !== r2(it.unit)) setPreco(ED.p, it, v); this.value = precoTxt(it.unit); this.classList.toggle('changed', !!it.man); row.querySelector('[data-volta]').hidden = !it.man || precoCat(ED.p, it) == null;
       var pl = row.querySelector('.pi-l'), pi = precoInfo(ED.p, it); if (pl && pi.tab) pl.textContent = 'Tabela ' + fmt(pi.tab) + ' · desconto ' + pi.desc + ' · final ' + fmt(it.unit); upd(); };
+    row.querySelector('[data-obs]').oninput = function(){ if (this.value.trim()) it.obs = this.value.trim(); else delete it.obs; ED.sujo = true; };
     row.querySelector('[data-volta]').onclick = function(){ if (voltarPreco(ED.p, it)){ ED.sujo = true; telaEditor(); } };
     row.querySelector('[data-rm]').onclick = function(){ if (confirm('Remover ' + it.cod + ' do pedido?')){ ED.p.itens.splice(i,1); ED.sujo = true; aplicarPreco(ED.p); telaEditor(); } };
   });
@@ -1204,7 +1211,7 @@ function verOriginal(){
   var o = ED.p.original || {}, c = o.cliente || {};
   modal('O que o cliente enviou', '<div class="kv"><span>Cliente</span><span>' + esc(c.name) + '</span><span>CNPJ/CPF</span><span>' + esc(fmtDoc(c.doc)) + '</span><span>Prazo</span><span>' + esc(o.prazo || '—') + '</span><span>Obs.</span><span>' + esc(o.obs || '—') + '</span></div>' +
     '<table class="tb" style="margin-top:12px"><tr><th>Código</th><th>Descrição</th><th class="r">Qtd</th><th class="r">Unit.</th><th class="r">Total</th></tr>' +
-    (o.itens || []).map(function(i){ return '<tr><td><b class="cod-r">' + esc(i.cod) + '</b></td><td>' + esc(i.desc) + (i.label ? ' · ' + esc(i.label) : '') + '</td><td class="r">' + i.qty + '</td><td class="r">' + fmt(i.unit) + '</td><td class="r">' + fmt(i.qty*i.unit) + '</td></tr>'; }).join('') +
+    (o.itens || []).map(function(i){ return '<tr><td><b class="cod-r">' + esc(i.cod) + '</b></td><td>' + esc(i.desc) + (i.label ? ' · ' + esc(i.label) : '') + (i.obs ? '<div class="muted">Obs.: ' + esc(i.obs) + '</div>' : '') + '</td><td class="r">' + i.qty + '</td><td class="r">' + fmt(i.unit) + '</td><td class="r">' + fmt(i.qty*i.unit) + '</td></tr>'; }).join('') +
     '<tr><td colspan="4" class="r"><b>Total</b></td><td class="r"><b>' + fmt(o.total) + '</b></td></tr></table>');
 }
 function verHistorico(){
@@ -2066,7 +2073,8 @@ function montarPdf(p, modo){
   var tq = 0, somaTab = 0;
   p.itens.forEach(function(e, idx){
     var desc = e.desc + (e.label ? ' — ' + e.label : '') + (e.marca ? ' (' + e.marca + ')' : '');
-    var lines = pdfWrap(desc, false, 8.5, cols[3].w - 2*PAD), rowH = Math.max(44, lines.length*10.5 + 8);
+    var lines = pdfWrap(desc, false, 8.5, cols[3].w - 2*PAD), baseH = Math.max(44, lines.length*10.5 + 8),
+      obsW = CW - cols[0].w - cols[1].w - 2*PAD, obsIt = e.obs ? pdfWrap('Obs.: ' + e.obs, true, 8.5, obsW - 12) : [], rowH = baseH + (obsIt.length ? obsIt.length*10.5 + 12 : 0);
     if (y + rowH > BOTTOM){ doc.addPage(); y = M; doc.text(M, y+8, (fab ? 'Pedido ' : 'Espelho ') + p.numero + ' · ' + (c.name||'') + ' (continuação)', { size: 8.5, bold: true, color: MUTED }); y += 18; head(); }
     if (idx % 2) doc.rect(M, y, CW, rowH, SOFT);
     var b = y + 12;
@@ -2082,6 +2090,8 @@ function montarPdf(p, modo){
     var dl = pdfWrap(pi.desc === 'sem desconto' ? '' : (pi.desc || ''), true, 7.5, cols[6].w - 4); dl.forEach(function(l, li){ doc.text(colX(6)+cols[6].w/2, b + li*9, l, { size: 7.5, bold: true, color: RED, align: 'center' }); });
     doc.text(colX(7)+cols[7].w-PAD, b, fmt(e.unit), { size: 8.5, bold: true, align: 'right' });
     doc.text(colX(8)+cols[8].w-PAD, b, fmt(r2(e.qty*e.unit)), { size: 8.5, bold: true, align: 'right' });
+    if (obsIt.length){ var oy = y + baseH, ohh = obsIt.length*10.5 + 6; doc.rect(colX(2)+PAD, oy, obsW, ohh, '#fff5dc'); doc.rect(colX(2)+PAD, oy, 2, ohh, RED);
+      obsIt.forEach(function(l, li){ doc.text(colX(2)+PAD+8, oy + 11 + li*10.5, l, { size: 8.5, bold: true, color: DARK }); }); }
     y += rowH; doc.line(M, y, M+CW, y, LINE, 0.5); tq += e.qty;
   });
   var obs = p.obs ? pdfWrap(p.obs, false, 9, CW - 20) : [];
