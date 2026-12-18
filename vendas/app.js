@@ -401,8 +401,8 @@ function api(path, opt){
 
 /* ---------- catálogo ---------- */
 function carregarCatalogo(){
-  return fetch('catalogo.json', { cache: 'no-cache' }).then(function(r){ return r.json(); }).then(function(c){ S.cat = ofertaoNasLinhas(venceL6(c)); kvSet('catalogo', c); })
-    .catch(function(){ return kvGet('catalogo').then(function(c){ if (c) S.cat = ofertaoNasLinhas(venceL6(c)); }); });
+  return fetch('catalogo.json', { cache: 'no-cache' }).then(function(r){ return r.json(); }).then(function(c){ S.cat = duplicarItens(ofertaoNasLinhas(venceL6(c))); kvSet('catalogo', c); })
+    .catch(function(){ return kvGet('catalogo').then(function(c){ if (c) S.cat = duplicarItens(ofertaoNasLinhas(venceL6(c))); }); });
 }
 /* Promoção Celebrate (l6 = compre 5 leve 6 + 12/10/20): depois da data volta ao preço anterior (p0) e sai a bonificação */
 function hojeISO(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -434,6 +434,20 @@ function ofertaoNasLinhas(c){
   });
   return c;
 }
+/* Segundo código (com * no final) do mesmo produto, para lançar duas vezes no pedido com descontos diferentes.
+   É cópia feita ao carregar o catálogo: descrição, foto, preços, estoque e promoção acompanham sempre o item original. */
+var ITENS_DUPLOS = { duonn: ['LIVEBAND 16', 'AXIOS 12'] };
+function duplicarItens(c){
+  (c.grupos || []).forEach(function(g){ (g.marcas || []).forEach(function(m){
+    (ITENS_DUPLOS[m.id] || []).forEach(function(cod){
+      var ix = m.itens.findIndex(function(i){ return i.cod === cod && !i.showroom; }); if (ix < 0) return;
+      if (m.itens.some(function(i){ return i.cod === cod + '*'; })) return;
+      var d = JSON.parse(JSON.stringify(m.itens[ix])); d.dupDe = d.k; d.k += '|*'; d.cod = cod + '*';
+      m.itens.splice(ix + 1, 0, d);
+    });
+  }); });
+  return c;
+}
 function grupo(gid){ aplicarEdits(); return S.cat && S.cat.grupos.find(function(g){ return g.id === gid; }); }
 /* ---------- edição de produtos (padrão desde 06/12/2026, todas as representadas) ----------
    As alterações ficam no cadastro da representada (dados.prodEdit, por chave do item) e valem em Produtos e no Novo pedido. */
@@ -445,7 +459,7 @@ function aplicarEdits(){
     var pe = r.dados && r.dados.prodEdit; if (!pe) return;
     var g = S.cat.grupos.find(function(x){ return x.id === r.id; }); if (!g) return;
     g.marcas.forEach(function(m){ m.itens.forEach(function(it){
-      var e = pe[it.k]; if (!e) return;
+      var e = pe[it.k]; if (!e && it.dupDe && pe[it.dupDe]) e = Object.assign({}, pe[it.dupDe], { cod: it.cod }); if (!e) return;
       if (!it._orig) it._orig = { cod: it.cod, desc: it.desc, cat: it.cat, p: Object.assign({}, it.p), o: Object.assign({}, it.o || {}), av: Object.assign({}, it.av) };
       if (e.cod) it.cod = e.cod; if (e.desc) it.desc = e.desc; if (e.cat) it.cat = e.cat;
       if (e.p) Object.keys(e.p).forEach(function(k){ if (e.p[k] != null) it.p[k] = e.p[k]; });
