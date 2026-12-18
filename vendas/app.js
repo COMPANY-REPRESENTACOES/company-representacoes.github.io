@@ -48,9 +48,9 @@ REGRAS.ronsani = { progressivo: [[3000, 4], [6000, 6], [9000, 8]], minimo: 1000,
 function catTab(gid, it){ var a = acharItem(gid, it.cod); return a && a.it.p ? { tab: a.it.p.tab, promo: !!(a.it.tag && /promo/i.test(a.it.tag)) } : null; }
 function progNums(p){
   var r = REGRAS[p.grupo], g = 0, sem = 0;
-  p.itens.forEach(function(it){ if (it.taxa) return; var c = catTab(p.grupo, it); var t = c && c.tab != null ? c.tab : (it.base != null ? it.base : it.unit); g += t * it.qty; });
+  p.itens.forEach(function(it){ if (it.taxa) return; var c = catTab(p.grupo, it); var t = c && c.tab != null ? c.tab : (it.base != null ? it.base : precoSem(it)); g += t * it.qty; });
   g = r2(g); var pct = 0; r.progressivo.forEach(function(f){ if (g > f[0]) pct = f[1]; });
-  p.itens.forEach(function(it){ if (it.taxa) return; if (it.man){ sem += r2(it.unit) * it.qty; return; } var c = catTab(p.grupo, it); var t = c && c.tab != null ? c.tab : (it.base != null ? it.base : it.unit); sem += r2(t * (c && c.promo ? 1 : (1 - pct/100))) * it.qty; });
+  p.itens.forEach(function(it){ if (it.taxa) return; if (it.man){ sem += precoCom(it) * it.qty; return; } var c = catTab(p.grupo, it); var t = c && c.tab != null ? c.tab : (it.base != null ? it.base : precoSem(it)); sem += r2(r2(t * (c && c.promo ? 1 : (1 - pct/100))) * fExt(it)) * it.qty; });
   var prox = r.progressivo.find(function(f){ return g <= f[0]; });
   return { bruto: g, pct: pct, final: r2(sem), prox: prox, falta: prox ? r2(prox[0] - g + 0.01) : 0 };
 }
@@ -66,7 +66,7 @@ function aplicarProg(p){
 /* taxa de redespacho: entra como linha do pedido quando o líquido fica abaixo do valor (Ronsani) */
 function aplicarTaxa(p){
   var r = REGRAS[p.grupo], tx = r && r.taxa; if (!tx) return;
-  var merc = p.itens.filter(function(it){ return !it.taxa; }), liq = r2(merc.reduce(function(s2, it){ return s2 + r2(it.qty * it.unit); }, 0));
+  var merc = p.itens.filter(function(it){ return !it.taxa; }), liq = r2(merc.reduce(function(s2, it){ return s2 + r2(it.qty * precoCom(it)); }, 0));
   var temTaxa = p.itens.some(function(it){ return it.taxa; });
   if (merc.length && liq < tx.abaixo){ if (!temTaxa) p.itens.push({ cod: tx.cod, desc: tx.desc, qty: 1, unit: tx.valor, label: '', marca: '', taxa: true }); }
   else if (temTaxa) p.itens = p.itens.filter(function(it){ return !it.taxa; });
@@ -175,12 +175,48 @@ function aplicarDin(p){
 /* preço digitado pelo vendedor (it.man): vale sobre promoções e regras automáticas até tocar em "voltar ao preço normal" */
 function lerPreco(v){ v = String(v || '').replace(/[^0-9,.]/g, ''); if (!v) return null; if (v.indexOf(',') > -1) v = v.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); var n = parseFloat(v); return isNaN(n) ? null : r2(n); }
 function precoTxt(n){ return r2(n || 0).toFixed(2).replace('.', ','); }
-function setPreco(p, it, v){ it.unit = r2(v); if (it.base != null && p.desc_avista) it.base = r2(v / (1 - p.desc_avista/100)); it.man = true; }
+function setPreco(p, it, v){ tiraExtra(it); it.unit = r2(v); if (it.base != null && p.desc_avista) it.base = r2(v / (1 - p.desc_avista/100)); it.man = true; poeExtra(it); }
 function precoCat(p, it){ var a = acharItem(p.grupo, it.cod), pid = politicaId(p.grupo, p.politica); if (!a || !pid) return null;
   var t = it.label && a.it.tiers && a.it.tiers[pid] && a.it.tiers[pid].find(function(x){ return x.label === it.label; }); return t ? t.unit : a.it.p[pid]; }
-function voltarPreco(p, it){ var c = precoCat(p, it); if (c == null) return false; delete it.man; delete it.base; it.unit = r2(c); aplicarAvista(p); aplicarPreco(p); return true; }
+function voltarPreco(p, it){ var c = precoCat(p, it); if (c == null) return false; tiraExtra(it); delete it.man; delete it.base; it.unit = r2(c); aplicarAvista(p); aplicarPreco(p); return true; }
 function btVoltar(p, it){ return '<button type="button" class="pr-volta" data-volta' + (it && it.man && precoCat(p, it) != null ? '' : ' hidden') + ' title="Desfazer o preço digitado">↺ preço normal</button>'; }
-function aplicarPreco(p){ var a = aplicarSolez(p) || aplicarProg(p) || aplicarZiron(p); aplicarDin(p); aplicarBonus(p); return a; }
+function aplicarPreco(p){ tiraExtras(p); var a = aplicarSolez(p) || aplicarProg(p) || aplicarZiron(p); aplicarDin(p); aplicarBonus(p); poeExtras(p); return a; }
+/* descontos extras do item (it.ext = até 3 percentuais, em cascata): entram por cima do preço já calculado (política, promoção, à vista ou preço digitado).
+   it.unit = preço final; it.sext = preço antes dos extras. As regras calculam sempre sem os extras (tiraExtras) e eles voltam no fim (poeExtras). */
+function temExt(it){ return !!(it && it.ext && it.ext.some(function(x){ return +x > 0; })); }
+function fExt(it){ return temExt(it) ? it.ext.reduce(function(m, x){ return m * (1 - (+x || 0)/100); }, 1) : 1; }
+function tiraExtra(it){ if (it.sext != null){ it.unit = it.sext; delete it.sext; } }
+function poeExtra(it){ if (!temExt(it)){ tiraExtra(it); delete it.ext; return; } if (it.sext == null && !it.taxa && !isBonif(it)){ it.sext = r2(it.unit); it.unit = r2(it.unit * fExt(it)); } }
+function tiraExtras(p){ p.itens.forEach(tiraExtra); }
+function poeExtras(p){ p.itens.forEach(poeExtra); }
+function precoSem(it){ return it.sext != null ? it.sext : it.unit; }      /* preço antes dos extras */
+function precoCom(it){ return it.sext != null ? it.unit : r2(it.unit * fExt(it)); } /* preço com os extras, mesmo no meio do cálculo */
+function setExt(it, arr){ tiraExtra(it); it.ext = arr.slice(0, 3); poeExtra(it); }
+function lerPct(v){ v = String(v || '').replace(/[^0-9,.]/g, '').replace(',', '.'); if (!v) return 0; var n = parseFloat(v); return isNaN(n) ? 0 : n >= 100 ? null : Math.round(n * 100)/100; }
+function pctTxt(n){ return +n ? String(+n).replace('.', ',') : ''; }
+function extTxt(arr){ return (arr || []).filter(function(x){ return +x > 0; }).map(function(x){ return pctTxt(x) + '%'; }).join(' + '); }
+function extCampos(arr, final, attrs){
+  return '<span class="dx"' + (attrs || '') + '><span class="dx-l">Desc. extra %</span>' + [0,1,2].map(function(k){
+    return '<input class="dx-in' + (arr && +arr[k] ? ' on' : '') + '" data-dx="' + k + '" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" maxlength="5" placeholder="0" value="' + pctTxt(arr && arr[k]) + '" aria-label="Desconto extra ' + (k + 1) + ' em %" title="Desconto extra ' + (k + 1) + ' (%)">'; }).join('') +
+    '<b class="dx-f">' + (final != null && extTxt(arr) ? '= ' + fmt(final) : '') + '</b></span>';
+}
+/* liga os 3 quadradinhos; muda(arr) grava e devolve { arr, final } para atualizar a tela */
+function ligarExt(box, muda){
+  var ins = [].slice.call(box.querySelectorAll('[data-dx]'));
+  ins.forEach(function(inp, k){
+    inp.onfocus = function(){ var e = this; setTimeout(function(){ try { e.select(); } catch(_){} }, 0); };
+    inp.onkeydown = function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); if (ins[k + 1]) ins[k + 1].focus(); else this.blur(); } };
+    inp.onchange = function(){
+      if (lerPct(this.value) == null){ toast('O desconto extra precisa ser menor que 100%.', 3000); this.value = ''; }
+      muda(ins.map(function(x){ return lerPct(x.value) || 0; }));
+    };
+  });
+}
+function pintaExt(box, arr, final){
+  if (!box) return; arr = arr || [];
+  box.querySelectorAll('[data-dx]').forEach(function(x){ var v = arr[+x.dataset.dx]; if (x !== document.activeElement) x.value = pctTxt(v); x.classList.toggle('on', +v > 0); });
+  box.querySelector('.dx-f').textContent = final != null && extTxt(arr) ? '= ' + fmt(final) : '';
+}
 /* avisos das promoções por quantidade (quanto falta para a próxima faixa) */
 function dinAvisos(p){
   var out = [], vistos = {};
@@ -229,15 +265,17 @@ function prazoMotivo(r, op, tot, totDup){
 function avistaDe(p){ var r = regraDe(p.grupo); return (r && r.avistas || []).find(function(a){ return a.nome === p.prazo; }) || null; }
 function eAvista(p){ return !!avistaDe(p); }
 /* total sem o desconto à vista (base para pedido mínimo e duplicata) */
-function totBruto(p){ return r2(p.itens.reduce(function(s, i){ return s + r2(i.qty * (i.base != null ? i.base : i.unit)); }, 0)); }
+function totBruto(p){ return r2(p.itens.reduce(function(s, i){ return s + r2(i.qty * (i.base != null ? r2(i.base * fExt(i)) : precoCom(i))); }, 0)); }
 /* aplica ou tira o desconto à vista no preço de cada item (guarda o preço sem desconto em it.base) */
 function aplicarAvista(p){
   var rr = regraDe(p.grupo); if (rr && (rr.progressivo || rr.ziron)) return;
   var a = avistaDe(p), d = a ? a.desc : 0;
+  tiraExtras(p);
   p.itens.forEach(function(it){
     if (d){ if (it.base == null) it.base = it.unit; it.unit = r2(it.base * (1 - d/100)); }
     else if (it.base != null){ it.unit = it.base; delete it.base; }
   });
+  poeExtras(p);
   if (d) p.desc_avista = d; else delete p.desc_avista;
 }
 /* avisos das regras: [] quando está tudo certo */
@@ -535,6 +573,11 @@ var FATOR_TAB = { michael: 0.645, dreamer: 0.9 }; // Michael 14% + 25% · Dreame
 var CADEIAS = { dylan: [[12,10,10],[12,10,15],[12,10,20],[12,10],[12]], avs: [[10,5]], michael: [[14,25]], dreamer: [[10]] };
 function numBR(x){ return String(Math.round(x*10)/10).replace('.', ','); }
 function precoInfo(p, it){
+  if (temExt(it) && !isBonif(it) && !it.taxa){
+    var sx = Object.assign({}, it, { unit: precoSem(it) }); delete sx.ext; delete sx.sext;
+    var px = precoInfo(p, sx), ex = extTxt(it.ext);
+    return { tab: px.tab || r2(precoSem(it)), desc: px.tab && px.desc && px.desc !== 'sem desconto' ? px.desc + ' + ' + ex : ex };
+  }
   if (isBonif(it)){ var cb = acharItem(p.grupo, it.cod), pidb = politicaId(p.grupo, p.politica), ob = cb && cb.it.o && (cb.it.o[pidb] || cb.it.o.normal); return { tab: ob ? r2(ob) : 0, desc: 'Bonificada (' + String(it.label || '').replace(/^BONIFICADA · /i, '') + ')' }; }
   if (it.base != null && p.desc_avista){
     var pb = precoInfo(p, { cod: it.cod, unit: it.base, label: it.label, man: it.man }), extra = p.desc_avista + '% à vista';
@@ -663,9 +706,11 @@ function sincronizar(manual){
   }).catch(function(e){
     S.syncErr = (e && e.auth) ? e.message : 'Não foi possível sincronizar agora (' + String(e && e.message || e).slice(0,120) + ')';
     if (e && e.auth){ S.sess = null; lsSet('cv_sess', null); }
-  }).then(function(){ S.syncing = false; if (emFormulario()) topo(); else render(); });
+  }).then(function(){ S.syncing = false; if (emFormulario() || digitandoItem()) topo(); else render(); });
 }
 /* telas de cadastro abertas (representada em edição, cliente): a sincronização não redesenha, para não perder o que foi digitado/anexado */
+/* digitando preço, quantidade, desconto ou obs. de um item: a sincronia automática não redesenha a tela (apagava o que estava sendo digitado) */
+function digitandoItem(){ var a = document.activeElement; return !!(ED && a && a.tagName === 'INPUT' && a.closest('.it')); }
 function emFormulario(){
   if (!S.sess || !S.perfil || S.recup) return false;
   var r = rota();
@@ -1130,6 +1175,7 @@ function obsItemHtml(it, travado){
   if (travado) return it.obs ? '<div class="it-obs-t">📝 <b>Obs.:</b> ' + esc(it.obs) + '</div>' : '';
   return '<label class="it-obs"><span>📝 Observação do item <small>(sai no PDF)</small></span><input class="in" data-obs maxlength="300" autocomplete="off" value="' + esc(it.obs || '') + '"></label>';
 }
+function piTxt(p, it){ var pi = precoInfo(p, it); return pi.tab ? 'Tabela ' + fmt(pi.tab) + ' · desconto ' + pi.desc + ' · final ' + fmt(it.unit) : ''; }
 function linhaItem(p, it, i, travado){
   if (isBonif(it)) return '<div class="it it-bonif" data-i="' + i + '" style="background:#f1fbf3;border-radius:12px"><img src="' + esc(imgDe(p.grupo, it.cod)) + '" alt="" loading="lazy" onerror="this.src=\'company.png\'"><div>' +
     '<div class="cod"><span class="cod-r">' + esc(it.cod) + '</span>' + (it.marca ? ' <span class="muted" style="font-weight:600">· ' + esc(it.marca) + '</span>' : '') + ' <span class="tag" style="background:#1a8f3c">🎁 GRÁTIS</span></div>' +
@@ -1146,9 +1192,9 @@ function linhaItem(p, it, i, travado){
     '<div class="ds">' + esc(it.desc) + (it.label ? ' · <b>' + esc(it.label) + '</b>' : '') + '</div>' +
     '<div class="ctl">' + (travado ? '<b>' + it.qty + ' × ' + fmt(it.unit) + '</b>' :
       '<div class="qty' + (mudouQ ? ' changed' : '') + '"><button type="button" data-dec>−</button><input data-q inputmode="numeric" value="' + it.qty + '"><button type="button" data-inc>+</button></div>' +
-      '<input class="price-in' + (mudouP || it.man ? ' changed' : '') + '" data-u inputmode="decimal" value="' + precoTxt(it.unit) + '" title="Preço unitário">' + btVoltar(p, it)) +
+      '<input class="price-in' + (mudouP || it.man ? ' changed' : '') + '" data-u inputmode="decimal" value="' + precoTxt(precoSem(it)) + '" title="Preço unitário (antes dos descontos extras)">' + btVoltar(p, it) + extCampos(it.ext, it.unit)) +
       '<span class="lt">' + fmt(r2(it.qty * it.unit)) + '</span>' + (travado ? '' : '<button class="rm" data-rm title="Remover">✕</button>') + '</div>' +
-    (function(){ var pi = precoInfo(p, it); return pi.tab ? '<div class="muted pi-l" style="font-size:12px;margin-top:4px">Tabela ' + fmt(pi.tab) + ' · desconto ' + esc(pi.desc) + ' · final ' + fmt(it.unit) + '</div>' : ''; })() +
+    '<div class="muted pi-l" style="font-size:12px;margin-top:4px">' + esc(piTxt(p, it)) + '</div>' +
     ultCompraHtml(ED.ult && ED.ult[it.cod], r2(it.unit)) +
     (mudouP || mudouQ ? '<div class="muted" style="font-size:12px;margin-top:4px">Cliente pediu: ' + orig.qty + ' × ' + fmt(orig.unit) + '</div>' : '') +
     obsItemHtml(it, travado) +
@@ -1161,14 +1207,16 @@ function ligarItens(travado){
     var upd = function(){ ED.sujo = true;
       var uAnt = JSON.stringify(ED.p.itens.map(function(x){ return [x.qty, x.unit]; }));
       var bAnt = JSON.stringify([ED.p.desc_solez && ED.p.desc_solez.base, ED.p.desc_prog && ED.p.desc_prog.pct, ED.p.itens.length]);
-      if (aplicarPreco(ED.p)){ if (bAnt !== JSON.stringify([ED.p.desc_solez && ED.p.desc_solez.base, ED.p.desc_prog && ED.p.desc_prog.pct, ED.p.itens.length])){ telaEditor(); return; } $app.querySelectorAll('.it[data-i]').forEach(function(rw){ var x = ED.p.itens[+rw.dataset.i]; if (!x) return; var pi2 = rw.querySelector('[data-u]'); if (pi2) pi2.value = String(r2(x.unit).toFixed(2)).replace('.', ','); var l2 = rw.querySelector('.lt'); if (l2) l2.textContent = fmt(r2(x.qty*x.unit)); }); }
+      if (aplicarPreco(ED.p)){ if (bAnt !== JSON.stringify([ED.p.desc_solez && ED.p.desc_solez.base, ED.p.desc_prog && ED.p.desc_prog.pct, ED.p.itens.length])){ telaEditor(); return; } $app.querySelectorAll('.it[data-i]').forEach(function(rw){ var x = ED.p.itens[+rw.dataset.i]; if (!x) return; var pi2 = rw.querySelector('[data-u]'); if (pi2) pi2.value = precoTxt(precoSem(x)); pintaExt(rw.querySelector('.dx'), x.ext, x.unit); var pl2 = rw.querySelector('.pi-l'); if (pl2) pl2.textContent = piTxt(ED.p, x); var l2 = rw.querySelector('.lt'); if (l2) l2.textContent = fmt(r2(x.qty*x.unit)); }); }
       if (uAnt !== JSON.stringify(ED.p.itens.map(function(x){ return [x.qty, x.unit]; })) && !(regraDe(ED.p.grupo) && (regraDe(ED.p.grupo).progressivo || regraDe(ED.p.grupo).solez || regraDe(ED.p.grupo).ziron))){ telaEditor(); return; }
       var lt = row.querySelector('.lt'); lt.textContent = fmt(r2(it.qty*it.unit)); document.getElementById('eTot').textContent = fmt(totalItens(ED.p.itens)); atualizaRegra(); };
     row.querySelector('[data-dec]').onclick = function(){ if (it.qty > 1){ it.qty--; row.querySelector('[data-q]').value = it.qty; upd(); } };
     row.querySelector('[data-inc]').onclick = function(){ it.qty++; row.querySelector('[data-q]').value = it.qty; upd(); };
     row.querySelector('[data-q]').onchange = function(){ var v = parseInt(this.value,10); it.qty = v > 0 ? v : 1; this.value = it.qty; upd(); };
-    row.querySelector('[data-u]').onchange = function(){ var v = lerPreco(this.value); if (v != null && v !== r2(it.unit)) setPreco(ED.p, it, v); this.value = precoTxt(it.unit); this.classList.toggle('changed', !!it.man); row.querySelector('[data-volta]').hidden = !it.man || precoCat(ED.p, it) == null;
-      var pl = row.querySelector('.pi-l'), pi = precoInfo(ED.p, it); if (pl && pi.tab) pl.textContent = 'Tabela ' + fmt(pi.tab) + ' · desconto ' + pi.desc + ' · final ' + fmt(it.unit); upd(); };
+    row.querySelector('[data-u]').onchange = function(){ var v = lerPreco(this.value); if (v != null && v !== r2(precoSem(it))) setPreco(ED.p, it, v); this.value = precoTxt(precoSem(it)); this.classList.toggle('changed', !!it.man); row.querySelector('[data-volta]').hidden = !it.man || precoCat(ED.p, it) == null;
+      mostra(); upd(); };
+    function mostra(){ var pl = row.querySelector('.pi-l'); if (pl) pl.textContent = piTxt(ED.p, it); pintaExt(row.querySelector('.dx'), it.ext, it.unit); }
+    ligarExt(row.querySelector('.dx'), function(arr){ setExt(it, arr); mostra(); upd(); });
     row.querySelector('[data-obs]').oninput = function(){ if (this.value.trim()) it.obs = this.value.trim(); else delete it.obs; ED.sujo = true; };
     row.querySelector('[data-volta]').onclick = function(){ if (voltarPreco(ED.p, it)){ ED.sujo = true; telaEditor(); } };
     row.querySelector('[data-rm]').onclick = function(){ if (confirm('Remover ' + it.cod + ' do pedido?')){ ED.p.itens.splice(i,1); ED.sujo = true; aplicarPreco(ED.p); telaEditor(); } };
@@ -1176,7 +1224,7 @@ function ligarItens(travado){
 }
 function trocarPolitica(pid){
   var p = ED.p, g = grupo(p.grupo); if (!g) return;
-  var n = 0, nMan = 0;
+  var n = 0, nMan = 0; tiraExtras(p);
   p.itens.forEach(function(it){
     if (isBonif(it)) return; if (it.man){ nMan++; return; }
     var a = acharItem(p.grupo, it.cod); if (!a) return;
@@ -1250,12 +1298,15 @@ function abrirCatalogo(){
   function catsDe(mar, fn, filtro){ var o = [], c = {}; mar.itens.forEach(function(i){ if (filtro && !filtro(i)) return; var k = fn(i); if (!k) return; if (!(k in c)){ c[k] = 0; o.push(k); } c[k]++; }); return o.map(function(k){ return { nome: k, n: c[k] }; }); }
   function qtdNo(cod, label){ var e = ED.p.itens.find(function(y){ return y.cod === cod && (y.label||'') === label; }); return e ? e.qty : 0; }
   function stepper(it, mm, label, extra){ var n = qtdNo(it.cod, label); return n ? '<span class="stp"><button class="btn sm" data-dec="' + esc(it.k) + '" data-mm="' + mm.id + '" data-lb="' + esc(label) + '"' + extra + ' aria-label="Diminuir">−</button><input class="stp-q" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" data-qin="' + esc(it.k) + '" data-mm="' + mm.id + '" data-lb="' + esc(label) + '"' + extra + ' value="' + n + '" aria-label="Quantidade"><button class="btn sm" data-inc="' + esc(it.k) + '" data-mm="' + mm.id + '" data-lb="' + esc(label) + '"' + extra + ' aria-label="Aumentar">+</button></span>' : ''; }
-  var PEND = {}; /* preço digitado antes de adicionar */
+  var PEND = {}, PENDX = {}; /* preço e descontos extras digitados antes de adicionar */
+  function extDe(ex, ch){ return ex ? ex.ext : PENDX[ch]; }
+  function finalDe(ex, ch, it){ if (ex) return ex.unit; var b = PEND[ch] != null ? PEND[ch] : it.p[pid]; return b == null ? null : r2(b * fExt({ ext: PENDX[ch] })); }
   function exDe(cod, label){ return ED.p.itens.find(function(y){ return y.cod === cod && (y.label||'') === label && !isBonif(y); }); }
   function campoPreco(it, mm, label){
-    var ex = exDe(it.cod, label), pd = PEND[mm.id + '|' + it.k], v = ex ? ex.unit : pd != null ? pd : it.p[pid], alt = ex ? ex.man : pd != null;
+    var ex = exDe(it.cod, label), pd = PEND[mm.id + '|' + it.k], v = ex ? precoSem(ex) : pd != null ? pd : it.p[pid], alt = ex ? ex.man : pd != null, chx = mm.id + '|' + it.k;
     return '<span class="pr-ed"><label>✏️ R$ <input class="price-in' + (alt ? ' changed' : '') + '" type="text" inputmode="decimal" enterkeyhint="done" data-pin="' + esc(it.k) + '" data-mm="' + mm.id + '" data-lb="' + esc(label) + '" value="' + (v == null ? '' : precoTxt(v)) + '" placeholder="0,00" aria-label="Preço unitário" title="Digite o preço que quiser para este item"></label>' +
-      '<button type="button" class="pr-volta" data-volta' + (alt && it.p[pid] != null ? '' : ' hidden') + ' title="Desfazer o preço digitado">↺ preço normal</button></span>';
+      '<button type="button" class="pr-volta" data-volta' + (alt && it.p[pid] != null ? '' : ' hidden') + ' title="Desfazer o preço digitado">↺ preço normal</button></span>' +
+      extCampos(extDe(ex, chx), finalDe(ex, chx, it), ' data-xk="' + esc(it.k) + '" data-mm="' + mm.id + '" data-lb="' + esc(label) + '"');
   }
   function optsDe(x){
     var it = x.i, pr = it.p[pid], av = it.av[pid], tiers = it.tiers && it.tiers[pid];
@@ -1314,9 +1365,13 @@ function abrirCatalogo(){
   function atualizaPrecos(){ /* sem redesenhar, para não perder o toque em outro botão */
     m.body.querySelectorAll('[data-pin]').forEach(function(inp){
       var mm = g.marcas.find(function(x){ return x.id === inp.dataset.mm; }), it = mm.itens.find(function(x){ return x.k === inp.dataset.pin; }), ex = exDe(it.cod, inp.dataset.lb), pd = PEND[mm.id + '|' + it.k];
-      var v = ex ? ex.unit : pd != null ? pd : it.p[pid], alt = !!(ex ? ex.man : pd != null);
+      var v = ex ? precoSem(ex) : pd != null ? pd : it.p[pid], alt = !!(ex ? ex.man : pd != null);
       if (inp !== document.activeElement) inp.value = v == null ? '' : precoTxt(v);
       inp.classList.toggle('changed', alt); inp.closest('.pr-ed').querySelector('[data-volta]').hidden = !alt || it.p[pid] == null;
+    });
+    m.body.querySelectorAll('[data-xk]').forEach(function(bx){
+      var mm = g.marcas.find(function(x){ return x.id === bx.dataset.mm; }), it = mm.itens.find(function(x){ return x.k === bx.dataset.xk; }), ex = exDe(it.cod, bx.dataset.lb), ch = mm.id + '|' + it.k;
+      pintaExt(bx, extDe(ex, ch), finalDe(ex, ch, it));
     });
   }
   function resumoPisca(){ var cr = m.body.querySelector('#cRes'); if (cr){ cr.innerHTML = resumoCat(); cr.classList.remove('pulse'); void cr.offsetWidth; cr.classList.add('pulse'); } }
@@ -1328,10 +1383,10 @@ function abrirCatalogo(){
       inp.onkeydown = function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); this.blur(); } };
       inp.onchange = function(){
         var v = lerPreco(this.value), ex = exDe(it.cod, inp.dataset.lb);
-        if (ex){ if (v != null && v !== r2(ex.unit)){ setPreco(ED.p, ex, v); ED.sujo = true; aplicarPreco(ED.p); resumoPisca(); toast(it.cod + ': preço alterado para ' + fmt(v), 1800); } }
+        if (ex){ if (v != null && v !== r2(precoSem(ex))){ setPreco(ED.p, ex, v); ED.sujo = true; aplicarPreco(ED.p); resumoPisca(); toast(it.cod + ': preço alterado para ' + fmt(v), 1800); } }
         else if (v == null || (it.p[pid] != null && v === r2(it.p[pid]))) delete PEND[ch];
         else PEND[ch] = v;
-        var ex2 = exDe(it.cod, inp.dataset.lb), vv = ex2 ? ex2.unit : PEND[ch] != null ? PEND[ch] : it.p[pid];
+        var ex2 = exDe(it.cod, inp.dataset.lb), vv = ex2 ? precoSem(ex2) : PEND[ch] != null ? PEND[ch] : it.p[pid];
         this.value = vv == null ? '' : precoTxt(vv); atualizaPrecos();
       };
       inp.closest('.pr-ed').querySelector('[data-volta]').onclick = function(){
@@ -1339,6 +1394,16 @@ function abrirCatalogo(){
         if (ex && voltarPreco(ED.p, ex)){ ED.sujo = true; resumoPisca(); }
         atualizaPrecos();
       };
+    });
+    /* descontos extras do item */
+    raiz.querySelectorAll('[data-xk]').forEach(function(bx){
+      var mm = g.marcas.find(function(x){ return x.id === bx.dataset.mm; }), it = mm.itens.find(function(x){ return x.k === bx.dataset.xk; }), ch = mm.id + '|' + it.k;
+      ligarExt(bx, function(arr){
+        var ex = exDe(it.cod, bx.dataset.lb);
+        if (ex){ setExt(ex, arr); ED.sujo = true; aplicarPreco(ED.p); resumoPisca(); }
+        else if (extTxt(arr)) PENDX[ch] = arr; else delete PENDX[ch];
+        atualizaPrecos();
+      });
     });
     /* quantidade digitada no campo entre − e + */
     raiz.querySelectorAll('[data-qin]').forEach(function(inp){
@@ -1379,7 +1444,8 @@ function abrirCatalogo(){
       if (b.dataset.dec){ if (!ex) return; ex.qty -= qty; if (ex.qty <= 0) ED.p.itens.splice(ix, 1); }
       else if (ex) ex.qty += qty;
       else { ED.p.itens.push({ cod: it.cod, desc: it.desc, qty: qty, unit: r2(unit), label: label, marca: mm.nome }); aplicarAvista(ED.p);
-        var chP = mm.id + '|' + it.k; if (PEND[chP] != null && b.dataset.t == null && !b.dataset.cor){ setPreco(ED.p, ED.p.itens[ED.p.itens.length - 1], PEND[chP]); delete PEND[chP]; } }
+        var chP = mm.id + '|' + it.k; if (PEND[chP] != null && b.dataset.t == null && !b.dataset.cor){ setPreco(ED.p, ED.p.itens[ED.p.itens.length - 1], PEND[chP]); delete PEND[chP]; }
+        if (PENDX[chP] && b.dataset.t == null && !b.dataset.cor){ setExt(ED.p.itens[ED.p.itens.length - 1], PENDX[chP]); delete PENDX[chP]; } }
       ED.sujo = true; aplicarPreco(ED.p);
       if (b.dataset.add) toast(it.cod + (label ? ' (' + label + ')' : '') + ' adicionado', 1200);
       reOpts(it, mm);
