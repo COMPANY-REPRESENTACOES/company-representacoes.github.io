@@ -776,7 +776,7 @@ function verAlertasAprov(){
       return '<div class="aprov-it"><div class="grow"><b>' + esc(c.name || 'Cliente sem nome') + '</b><div class="muted">' + esc(p.numero) + ' · ' + esc(p.marca || '') + ' · ' + fmt(p.total) + '</div><div class="aprov-d">Em Aprovação ' + diasTxt(aprovDias(p)) + '</div></div>' +
         '<div class="aprov-bt"><a class="btn sm pri" href="#pedido/' + p.id + '" data-abrir>Abrir pedido</a><button class="btn sm" data-adia="' + esc(p.id) + '">Lembrar em 2 dias</button></div></div>';
     }).join('') + (l.length > 1 ? '<button class="btn" style="width:100%;margin-top:12px" data-todos>Lembrar todos em 2 dias</button>' : '') : '<div class="empty">Nenhum pedido pendente de aprovação agora.</div>';
-    m.body.querySelectorAll('[data-abrir]').forEach(function(a){ a.onclick = function(){ m.ov.querySelector('[data-x]').click(); }; });
+    m.body.querySelectorAll('[data-abrir]').forEach(function(a){ a.onclick = function(e){ e.preventDefault(); var h = a.getAttribute('href'); m.ov.querySelector('[data-x]').click(); location.hash = h; }; });
     m.body.querySelectorAll('[data-adia]').forEach(function(b){ b.onclick = function(){ aprovAdiar([b.dataset.adia]); desenha(); }; });
     var t = m.body.querySelector('[data-todos]'); if (t) t.onclick = function(){ aprovAdiar(l.map(function(p){ return p.id; })); desenha(); };
   }
@@ -3053,11 +3053,16 @@ function rascOferecer(){
   };
 }
 /* Voltar do celular: cada janela aberta ganha uma entrada no histórico (mesmo endereço) */
-var histIgnorar = 0, histPorVoltar = false;
-function histEntrar(ov){ try { history.pushState({ cvm: 1 }, '', location.href); ov.__hist = true; } catch(e){} }
+/* a entrada da janela só é desfeita um instante depois de fechar: se o botão da janela levou para outra tela
+   (ex.: "Abrir pedido" no alerta), não volta, senão o history.back() desfazia a ida para o pedido */
+var histIgnorar = 0, histPorVoltar = false, histPend = null;
+function histEntrar(ov){ if (histPend){ clearTimeout(histPend); histPend = null; if (history.state && history.state.cvm){ ov.__hist = true; return; } } try { history.pushState({ cvm: 1 }, '', location.href); ov.__hist = true; } catch(e){} }
 function histSair(ov){
   if (!ov.__hist || histPorVoltar) return; ov.__hist = false;
-  if (history.state && history.state.cvm){ histIgnorar++; history.back(); }
+  if (!(history.state && history.state.cvm)) return;
+  var volta = function(){ histPend = null; if (history.state && history.state.cvm){ histIgnorar++; history.back(); } };
+  if (histPend){ clearTimeout(histPend); volta(); }
+  histPend = setTimeout(volta, 60);
 }
 window.addEventListener('popstate', function(){
   if (histIgnorar){ histIgnorar--; return; }
