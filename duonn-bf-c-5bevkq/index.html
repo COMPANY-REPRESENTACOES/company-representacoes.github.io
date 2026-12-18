@@ -2515,7 +2515,9 @@
     { id: 'p1', t: 'Opção 1 · 10 pagamentos', d: 'a cada 28 dias, de 28 a 280 dias',
       v: 'PRAZÃO PAPAI NOEL · Opção 1 (10x): 28/56/84/112/140/168/196/224/252/280 dias' },
     { id: 'p2', t: 'Opção 2 · 5 pagamentos', d: '1º pagamento só em março de 2027: 1º boleto aos 98 dias, até 210 dias',
-      v: 'PRAZÃO PAPAI NOEL · Opção 2 (5x): 98/126/154/182/210 dias · 1º em março de 2027' }
+      v: 'PRAZÃO PAPAI NOEL · Opção 2 (5x): 98/126/154/182/210 dias · 1º em março de 2027' },
+    { id: 'p3', t: 'Opção 3 · 9 pagamentos', d: '1º pagamento só em março de 2027: 1º boleto aos 98 dias, depois a cada 14 dias, até 210 dias',
+      v: 'PRAZÃO PAPAI NOEL · Opção 3 (9x): 98/112/126/140/154/168/182/196/210 dias · 1º em março de 2027' }
   ];
   var sel = '', avisado = false, ultimoOk = false;
   function fmt(v){ return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
@@ -2540,10 +2542,10 @@
   /* faixa no topo */
   var pl = document.querySelector('#topbar .promo-line') || document.querySelector('.promo-line');
   var bar = document.createElement('div'); bar.className = 'pz-bar'; bar.id = 'pzBar';
-  bar.innerHTML = '<div class="pz-txt"><span class="pz-tag">🎅 PRAZÃO PAPAI NOEL · DEZEMBRO</span> Pedidos a partir de <b>R$ 10 mil</b> nesta marca: <b>10x a cada 28 dias</b> (28 a 280 dias) ou <b>5x com 1º boleto só em março/2027</b> (98 a 210 dias).<span class="pz-st" id="pzSt"></span></div><button type="button" class="pz-btn" id="pzVer">Visualizar oferta</button>';
+  bar.innerHTML = '<div class="pz-txt"><span class="pz-tag">🎅 PRAZÃO PAPAI NOEL · DEZEMBRO</span> Pedidos a partir de <b>R$ 10 mil</b> nesta marca: <b>10x a cada 28 dias</b> (28 a 280 dias), <b>5x a cada 28 dias</b> ou <b>9x a cada 14 dias</b>, as duas com <b>1º boleto só em março/2027</b> (98 a 210 dias).<span class="pz-st" id="pzSt"></span></div><button type="button" class="pz-btn" id="pzVer">Visualizar oferta</button>';
   if (pl && pl.parentNode) pl.parentNode.insertBefore(bar, pl.nextSibling);
   var imgOv = document.createElement('div'); imgOv.className = 'pz-img-ov'; imgOv.hidden = true;
-  imgOv.innerHTML = '<div class="pz-img-box"><button type="button" aria-label="Fechar">✕</button><img src="/dylan-img/prazao-papai-noel.jpg" alt="Prazão Papai Noel Dylan Group: a partir de 10 mil, 10 pagamentos a cada 28 dias ou 5 pagamentos com o 1º em março de 2027"></div>';
+  imgOv.innerHTML = '<div class="pz-img-box"><button type="button" aria-label="Fechar">✕</button><img src="/dylan-img/prazao-papai-noel.jpg?v=2" alt="Prazão Papai Noel Dylan Group: a partir de 10 mil, 10 pagamentos a cada 28 dias, 5 pagamentos ou 9 pagamentos com o 1º em março de 2027"></div>';
   document.body.appendChild(imgOv);
   imgOv.addEventListener('click', function(e){ if (e.target === imgOv || e.target.tagName === 'BUTTON') imgOv.hidden = true; });
   document.getElementById('pzVer').addEventListener('click', function(){ imgOv.hidden = false; });

@@ -204,14 +204,15 @@ function dinAvisos(p){
 /* Prazão Papai Noel (Dylan Group, dezembro/2026): pedido a partir de R$ 10 mil em uma das marcas */
 var PRAZAO = [
   { v: 'PRAZÃO PAPAI NOEL · Opção 1 (10x): 28/56/84/112/140/168/196/224/252/280 dias' },
-  { v: 'PRAZÃO PAPAI NOEL · Opção 2 (5x): 98/126/154/182/210 dias · 1º em março de 2027' }
+  { v: 'PRAZÃO PAPAI NOEL · Opção 2 (5x): 98/126/154/182/210 dias · 1º em março de 2027' },
+  { v: 'PRAZÃO PAPAI NOEL · Opção 3 (9x): 98/112/126/140/154/168/182/196/210 dias · 1º em março de 2027' }
 ], PRAZAO_MIN = 10000, PRAZAO_ATE = '2026-12-31';
 function prazaoOn(){ return hojeISO() <= PRAZAO_ATE; }
 function prazaoMarcas(p){ var m = {}; p.itens.forEach(function(it){ if (it.taxa || isBonif(it)) return; var k = it.marca || '—'; m[k] = r2((m[k] || 0) + r2(it.qty * it.unit)); }); return m; }
 function prazaoAvisos(p){
   if (p.grupo !== 'dylan' || !prazaoOn() || !p.itens.length) return [];
   var m = prazaoMarcas(p), ok = Object.keys(m).filter(function(k){ return m[k] >= PRAZAO_MIN; }), escolhido = /^PRAZÃO PAPAI NOEL/.test(p.prazo || '');
-  if (ok.length) return [[1, '🎅 Prazão Papai Noel liberado (' + ok.join(', ') + ' a partir de R$ 10 mil): 10x a cada 28 dias ou 5x com 1º boleto em março de 2027' + (escolhido ? ' · escolhido no prazo' : ' · escolha no campo Prazo')]];
+  if (ok.length) return [[1, '🎅 Prazão Papai Noel liberado (' + ok.join(', ') + ' a partir de R$ 10 mil): 10x a cada 28 dias, ou 5x (a cada 28 dias) ou 9x (a cada 14 dias) com 1º boleto em março de 2027' + (escolhido ? ' · escolhido no prazo' : ' · escolha no campo Prazo')]];
   var mx = Object.keys(m).reduce(function(a, k){ return m[k] > (a ? m[a] : -1) ? k : a; }, '');
   return [[0, (escolhido ? '⚠ Prazo Prazão Papai Noel escolhido, mas nenhuma marca chegou a R$ 10 mil. ' : '') + 'Prazão Papai Noel: faltam ' + fmt(r2(PRAZAO_MIN - (m[mx] || 0))) + ' em ' + mx + ' para liberar']];
 }
@@ -2056,10 +2057,12 @@ function montarPdf(p, modo){
     var lines = pdfWrap(value || '—', true, 9.5, w);
     doc.text(x, yy + 12, lines[0] + (lines.length > 1 ? '…' : ''), { size: 9.5, bold: true, color: DARK });
   }
-  var boxH = 18 + 3*28 + 4, colW = (CW - 20) / 3, fx = M + 10, fy = y + 32;
+  var colW = (CW - 20) / 3, pzLongo = pdfWrap(p.prazo || '—', true, 9.5, colW - 10).length > 1; /* prazo comprido (ex.: Prazão Papai Noel) ganha linha inteira no cabeçalho */
+  var boxH = 18 + (pzLongo ? 4 : 3)*28 + 4, fx = M + 10, fy = y + 32;
   doc.rect(M, y, CW, boxH, null, LINE, 0.8); doc.rect(M, y, CW, 18, SOFT); doc.line(M, y+18, M+CW, y+18, LINE, 0.8);
   doc.text(M + 10, y + 12.5, 'DADOS DO CLIENTE', { size: 8, bold: true, color: RED });
-  field(fx, fy, 'Cliente / Razão social', c.name, 2*colW - 10); field(fx + 2*colW, fy, 'Prazo de pagamento', p.prazo, colW - 10); fy += 28;
+  if (pzLongo){ field(fx, fy, 'Cliente / Razão social', c.name, 3*colW - 10); fy += 28; field(fx, fy, 'Prazo de pagamento', p.prazo, 3*colW); fy += 28; }
+  else { field(fx, fy, 'Cliente / Razão social', c.name, 2*colW - 10); field(fx + 2*colW, fy, 'Prazo de pagamento', p.prazo, colW - 10); fy += 28; }
   field(fx, fy, 'CNPJ / CPF', fmtDoc(c.doc), colW - 10); field(fx + colW, fy, 'Telefone / WhatsApp', c.phone, colW - 10); field(fx + 2*colW, fy, 'Cidade / UF', c.city, colW - 10); fy += 28;
   field(fx, fy, 'Transportadora', c.carrier, colW - 10);
   field(fx + colW, fy, 'Representante', 'Company Representações · ' + (CFG.vendedores[p.vendedor_codigo] || '') + ' ' + (CFG.fones[p.vendedor_codigo] || ''), 2*colW - 10);
