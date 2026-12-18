@@ -2091,7 +2091,7 @@ function montarPdf(p, modo){
     doc.text(colX(7)+cols[7].w-PAD, b, fmt(e.unit), { size: 8.5, bold: true, align: 'right' });
     doc.text(colX(8)+cols[8].w-PAD, b, fmt(r2(e.qty*e.unit)), { size: 8.5, bold: true, align: 'right' });
     if (obsIt.length){ var oy = y + baseH, ohh = obsIt.length*10.5 + 6; doc.rect(colX(2)+PAD, oy, obsW, ohh, '#fff5dc'); doc.rect(colX(2)+PAD, oy, 2, ohh, RED);
-      obsIt.forEach(function(l, li){ doc.text(colX(2)+PAD+8, oy + 11 + li*10.5, l, { size: 8.5, bold: true, color: DARK }); }); }
+      obsIt.forEach(function(l, li){ doc.text(colX(2)+PAD+8, oy + 11 + li*10.5, l, { size: 8.5, bold: true, color: '#d0121b' }); }); }
     y += rowH; doc.line(M, y, M+CW, y, LINE, 0.5); tq += e.qty;
   });
   var obs = p.obs ? pdfWrap(p.obs, false, 9, CW - 20) : [];
@@ -2108,7 +2108,7 @@ function montarPdf(p, modo){
   pdfWrap('Política ' + politicaNome(p.grupo, p.politica) + ' · Total em preço de tabela ' + fmt(somaTab) + ' · Descontos ' + fmt(Math.max(0, somaTab - tot)), false, 8, lw).forEach(function(l){ doc.text(M, ly, l, { size: 8, color: MUTED }); ly += 10; });
   if (eAvista(p)){ ly += 3; pdfWrap('Preços já com ' + avistaDe(p).desc + '% de desconto à vista (sem o desconto: ' + fmt(totBruto(p)) + ')', true, 9, lw).forEach(function(l){ doc.text(M, ly, l, { size: 9, bold: true, color: RED }); ly += 11; }); }
   y = Math.max(y + 56, ly + 12);
-  if (obs.length){ doc.text(M, y, 'OBSERVAÇÕES', { size: 7.5, bold: true, color: RED }); y += 6; var oh = obs.length*12 + 12; doc.rect(M, y, CW, oh, null, LINE, 0.8); obs.forEach(function(l,i){ doc.text(M+10, y+15+i*12, l, { size: 9 }); }); y += oh + 16; }
+  if (obs.length){ doc.text(M, y, 'OBSERVAÇÕES', { size: 7.5, bold: true, color: RED }); y += 6; var oh = obs.length*12 + 12; doc.rect(M, y, CW, oh, null, LINE, 0.8); obs.forEach(function(l,i){ doc.text(M+10, y+15+i*12, l, { size: 9, color: '#d0121b' }); }); y += oh + 16; }
   y = Math.max(y + 30, Math.min(BOTTOM - 20, y + 40)); var sw = (CW - 40)/2;
   doc.line(M, y, M+sw, y, '#9a9892', 0.7); doc.line(M+sw+40, y, M+CW, y, '#9a9892', 0.7);
   doc.text(M+sw/2, y+11, 'De acordo — cliente', { size: 8, color: MUTED, align: 'center' });
